@@ -32,6 +32,7 @@ import type { Route, SavedRoute } from 'src/prisma/generated/client';
 import { CompleteRouteImageUploadDto } from './dto/complete-route-image-upload.dto';
 import { CreateRouteImagePresignedDto } from './dto/create-route-image-presigned.dto';
 import { CreateRouteDto } from './dto/create-route.dto';
+import { GetMyRoutesDto } from './dto/get-my-routes.dto';
 import { SavedRouteQueryDto } from './dto/saved-route-query.dto';
 import { SearchRouteQueryDto } from './dto/search-route-query.dto';
 import { SetRouteCoverDto } from './dto/set-route-cover.dto';
@@ -123,6 +124,21 @@ export class RoutesController {
     searchQuery?: SearchRouteQueryDto,
   ): Promise<RouteListItem[]> {
     return this.routesService.getAllRoutes(user.id, searchQuery);
+  }
+
+  @Get('my')
+  @ApiOperation({ summary: 'Отримати мої маршрути' })
+  @ApiResponse({ status: 200, description: 'Мої маршрути успішно отримані' })
+  @ApiResponse({
+    status: 400,
+    description: 'Некоректні параметри пошуку або пагінації',
+  })
+  async getMyRoutes(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query()
+    searchQuery?: GetMyRoutesDto,
+  ): Promise<RouteListItem[]> {
+    return this.routesService.getMyRoutes(user.id, searchQuery);
   }
 
   @Get(':id/pois')

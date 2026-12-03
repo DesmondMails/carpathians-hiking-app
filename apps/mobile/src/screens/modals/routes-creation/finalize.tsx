@@ -6,6 +6,7 @@ import { FinalizeRouteDraftPayload } from '@hiking/shared'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useExploreStore } from '@/src/features/explore/store/explore.store'
+import { useMyRoutesStore } from '@/src/features/my-routes/store/my-routes.store'
 import {
   CreateRouteModalWrapper,
   FinalizeRouteForm,
@@ -18,6 +19,7 @@ export default function RoutesCreationFinalizeScreen() {
   const router = useRouter()
 
   const invalidateRoutes = useExploreStore((s) => s.invalidateRoutes)
+  const loadMyRoutes = useMyRoutesStore((s) => s.loadMyRoutes)
 
   const { draftId } = useLocalSearchParams<{ draftId?: string }>()
   const { routeDraft, isFinalizing, finalizeRoute } = useCreateRoute()
@@ -47,6 +49,7 @@ export default function RoutesCreationFinalizeScreen() {
     })
 
     invalidateRoutes()
+    loadMyRoutes()
   }
 
   return (

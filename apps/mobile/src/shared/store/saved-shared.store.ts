@@ -2,6 +2,7 @@ import { create } from 'zustand'
 
 import { useExploreStore } from '@/src/features/explore/store/explore.store'
 import { useHomepageStore } from '@/src/features/homepage/store/homepage.store'
+import { useMyRoutesStore } from '@/src/features/my-routes/store/my-routes.store'
 import { useRouteStore } from '@/src/features/route/store/route.store'
 import { useSavedStore } from '@/src/features/saved/store/saved.store'
 
@@ -28,6 +29,10 @@ export const useSharedSavedRouteStore = create<SharedSavedRouteStore>(() => ({
         .getState()
         .changeIsSavedStatus(savedRouteInfo.routeId, true)
 
+      useMyRoutesStore
+        .getState()
+        .changeIsSavedStatus(savedRouteInfo.routeId, true)
+
       useSavedStore.getState().loadSavedRoutes()
 
       toast.success('Маршрут збережено.')
@@ -48,6 +53,7 @@ export const useSharedSavedRouteStore = create<SharedSavedRouteStore>(() => ({
       useRouteStore.getState().changeIsSavedStatus(routeId, false)
       useSavedStore.getState().removeFromSaved(routeId)
       useHomepageStore.getState().changeIsSavedStatus(routeId, false)
+      useMyRoutesStore.getState().changeIsSavedStatus(routeId, false)
 
       toast.success('Маршрут видалено зі збережених.')
     } catch (error) {

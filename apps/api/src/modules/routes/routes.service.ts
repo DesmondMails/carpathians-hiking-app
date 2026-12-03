@@ -42,6 +42,7 @@ import { ROUTE_LIST_SELECT } from './constants';
 import { CompleteRouteImageUploadDto } from './dto/complete-route-image-upload.dto';
 import { CreateRouteImagePresignedDto } from './dto/create-route-image-presigned.dto';
 import { CreateRouteDto } from './dto/create-route.dto';
+import { GetMyRoutesDto } from './dto/get-my-routes.dto';
 import { SearchRouteQueryDto } from './dto/search-route-query.dto';
 import { UpdateRouteDto } from './dto/update-route.dto';
 import { toRoutePoisResponse } from './mappers/route-view.mapper';
@@ -376,6 +377,38 @@ export class RoutesService {
     }
 
     await this.poiEnrichmentService.scheduleRoutePoiEnrichment(routeId);
+  }
+
+  async getMyRoutes(
+    userId: string,
+    searchQuery?: GetMyRoutesDto,
+  ): Promise<RouteListItem[]> {
+    const { limit = DEFAULT_LIMIT, offset = DEFAULT_OFFSET } =
+      searchQuery ?? {};
+
+    const myRoutes = await this.prisma.route.findMany({
+      where: {
+        status: 'PUBLISHED',
+        createdByUserId: userId,
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        ...ROUTE_LIST_SELECT,
+        savedRoutes: {
+          where: { userId },
+          select: { userId: true },
+        },
+      },
+      take: limit,
+      skip: offset,
+    });
+
+    const routesWithSaved = myRoutes.map(({ savedRoutes, ...route }) => ({
+      ...route,
+      isSaved: savedRoutes.length > 0,
+    }));
+
+    return this.toRouteListItems(routesWithSaved);
   }
 
   private findRouteById(routeId: string): Promise<Route> {
