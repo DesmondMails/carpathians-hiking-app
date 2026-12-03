@@ -1,11 +1,11 @@
-import { ScrollView, StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import {
   ProfileInfo,
   Logout,
-  MyReviewsBtn,
+  ProfileLinkButton,
 } from '@/src/features/profile/components'
 import { AppText } from '@/src/shared/components'
 import { TAB_BAR_HEIGHT } from '@/src/shared/constants'
@@ -25,7 +25,14 @@ export default function ProfileScreen() {
 
         <ProfileInfo />
 
-        <MyReviewsBtn />
+        <View style={styles.links}>
+          <ProfileLinkButton
+            icon='map'
+            title='Мої маршрути'
+            route='/profile/my-routes'
+          />
+          <ProfileLinkButton icon='star' title='Мої оцінки' />
+        </View>
 
         <Logout />
       </ScrollView>
@@ -47,5 +54,9 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 32,
     lineHeight: 40,
+  },
+  links: {
+    marginTop: 36,
+    gap: spacing.md,
   },
 })
