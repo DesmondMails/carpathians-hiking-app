@@ -78,6 +78,7 @@ export const toRouteView = (
   author: RouteAuthorSource,
   images: RouteImageViewSource,
   isSaved: boolean,
+  myRating: number | null,
 ): RouteDetails => {
   const createdBy: RouteAuthor = {
     id: author.id,
@@ -108,8 +109,9 @@ export const toRouteView = (
     poiEnrichedFailedError: route.poiEnrichmentError ?? null,
 
     gpxAvailable: route.gpxAvailable,
-    rating: route.rating,
-    reviewCount: route.reviewCount,
+    rating: route.ratingAverage ?? 0,
+    reviewCount: route.ratingCount,
+    myRating,
 
     createdBy,
 

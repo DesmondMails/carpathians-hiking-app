@@ -111,7 +111,7 @@ export class RoutesService {
     routeId: string,
     userId: string,
   ): Promise<RouteDetails> {
-    const { createdByUser, savedRoutes, ...route } =
+    const { createdByUser, savedRoutes, ratings, ...route } =
       await this.findRouteWithAuthorById(routeId, userId);
 
     const imagesOrdered =
@@ -136,6 +136,7 @@ export class RoutesService {
         imageUrls,
       },
       savedRoutes.length > 0,
+      ratings[0]?.rating ?? null,
     );
   }
 
@@ -189,12 +190,14 @@ export class RoutesService {
     routes: RouteListRowWithSaveState[],
   ): Promise<RouteListItem[]> {
     return Promise.all(
-      routes.map(async (route) => ({
+      routes.map(async ({ ratingAverage, ratingCount, ...route }) => ({
         ...route,
         coverImageUrl: await this.resolveCoverImageUrl(route),
         coverImageThumbhash: this.findCoverImage(route)?.thumbhash ?? null,
         createdAt: route.createdAt.toISOString(),
         updatedAt: route.updatedAt.toISOString(),
+        rating: ratingAverage ?? 0,
+        reviewCount: ratingCount,
       })),
     );
   }
@@ -436,6 +439,7 @@ export class RoutesService {
       createdByUser: User;
       images: RouteImage[];
       savedRoutes: { userId: string }[];
+      ratings: { rating: number }[];
     }
   > {
     const request = this.prisma.route.findUnique({
@@ -449,6 +453,10 @@ export class RoutesService {
         savedRoutes: {
           where: { userId },
           select: { userId: true },
+        },
+        ratings: {
+          where: { userId },
+          select: { rating: true },
         },
       },
     });
@@ -610,6 +618,10 @@ export class RoutesService {
         durationH: {
           lte: searchQuery?.maxDurationH,
         },
+        ratingAverage:
+          searchQuery?.minRating == null
+            ? undefined
+            : { gte: searchQuery.minRating },
         OR: searchText
           ? [
               { title: { contains: searchText, mode: 'insensitive' } },

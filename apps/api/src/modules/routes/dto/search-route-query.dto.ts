@@ -136,6 +136,18 @@ export class SearchRouteQueryDto {
   maxDurationH?: number;
 
   @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.5)
+  @Max(5)
+  @ApiPropertyOptional({
+    description: 'Мінімальна середня оцінка маршруту',
+    minimum: 0.5,
+    maximum: 5,
+  })
+  minRating?: number;
+
+  @IsOptional()
   @IsString()
   @ApiPropertyOptional({
     description: 'Назва або локація маршруту',

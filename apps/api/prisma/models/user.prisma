@@ -17,6 +17,7 @@ model User {
   routeDrafts RouteDraft[]
   routeImages RouteImage[]
   savedRoutes SavedRoute[]
+  myRating    RouteRating[]
 }
 
 enum AuthProvider {

@@ -12,6 +12,7 @@ import {
   HeroSection,
   InfoBlocks,
   PrimaryActions,
+  RateRouteBlock,
   RouteIdentity,
   StatsRow,
 } from '@/src/features/route/components'
@@ -36,6 +37,7 @@ export default function RouteScreen() {
     setActiveRouteId,
     loadRoute,
     loadGpxUrl,
+    rateRoute,
   } = useRoute()
   const { user } = useAuth()
 
@@ -96,6 +98,15 @@ export default function RouteScreen() {
     } catch (error) {
       console.error('GPX open failed', error)
       toast.error('Не вдалось відкрити GPX файл')
+    }
+  }
+
+  const handleRate = async (rating: number) => {
+    try {
+      await rateRoute(id, rating)
+    } catch (error) {
+      console.error('Rate route failed', error)
+      toast.error('Не вдалося зберегти оцінку')
     }
   }
 
@@ -167,6 +178,12 @@ export default function RouteScreen() {
           <View style={styles.section}>
             <InfoBlocks route={route} />
           </View>
+
+          {!isOwner && (
+            <View style={styles.section}>
+              <RateRouteBlock myRating={route.myRating} onRate={handleRate} />
+            </View>
+          )}
         </View>
       </ScrollView>
 

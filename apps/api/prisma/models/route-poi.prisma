@@ -1,7 +1,7 @@
 model RoutePoi {
   id                 String                  @id @default(uuid())
   routeId            String
-  route              Route                   @relation(fields: [routeId], references: [id])
+  route              Route                   @relation(fields: [routeId], references: [id], onDelete: Cascade)
   sourceId           String
   source             RoutePoiSource          @relation(fields: [sourceId], references: [id])
   type               RoutePoiType

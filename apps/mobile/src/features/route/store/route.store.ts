@@ -7,6 +7,8 @@ import {
 import { isAxiosError } from 'axios'
 import { create } from 'zustand'
 
+import { toast } from '@/src/shared/store/toast.store'
+
 import { routeInfoApi } from '../api/route-info.api'
 
 export type FeaturedPoisLoadResult =
@@ -34,16 +36,18 @@ interface RouteState {
   loadRoutePois: (routeId: string) => Promise<void>
   loadFeaturedRoutePois: (
     routeId: string,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ) => Promise<FeaturedPoisLoadResult>
   loadGpxUrl: (routeId: string) => Promise<string>
   reEnrichRoutePois: (routeId: string) => Promise<void>
   changeIsSavedStatus: (routeId: string, isSaved: boolean) => void
+  rateRoute: (routeId: string, rating: number) => Promise<void>
 }
 
 export const useRouteStore = create<RouteState>((set, get) => {
   let featuredRequestId = 0
   let retryRequestId = 0
+  let rateRequestId = 0
   // An accepted job may still expose the previous FAILED until the worker starts.
   let awaitingFailureAt: string | null | undefined
 
@@ -157,7 +161,7 @@ export const useRouteStore = create<RouteState>((set, get) => {
       try {
         const response = await routeInfoApi.getFeaturedRoutePois(
           routeId,
-          signal,
+          signal
         )
 
         if (!isCurrentRequest() || signal?.aborted) {
@@ -265,5 +269,40 @@ export const useRouteStore = create<RouteState>((set, get) => {
 
         return { route: { ...state.route, isSaved } }
       }),
+
+    rateRoute: async (routeId, rating) => {
+      const route = get().route
+
+      if (route?.id !== routeId) return
+
+      const requestId = ++rateRequestId
+
+      const previousMyRating = route.myRating
+
+      set({ route: { ...route, myRating: rating } })
+
+      try {
+        const summary = await routeInfoApi.rateRoute(routeId, rating)
+
+        if (requestId !== rateRequestId) return
+
+        set((state) =>
+          state.route?.id === routeId
+            ? { route: { ...state.route, ...summary } }
+            : state
+        )
+
+        toast.success(`Ваша оцінка ${rating} успішно виставлена.`)
+      } catch (error) {
+        if (requestId !== rateRequestId) return
+
+        set((state) =>
+          state.route?.id === routeId
+            ? { route: { ...state.route, myRating: previousMyRating } }
+            : state
+        )
+        throw error
+      }
+    },
   }
 })

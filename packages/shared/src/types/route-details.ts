@@ -30,7 +30,13 @@ export interface RouteImage {
   createdAt: string
 }
 
-export interface RouteDetails {
+export interface RouteRatingSummary {
+  rating: number
+  reviewCount: number
+  myRating: number | null
+}
+
+export interface RouteDetails extends RouteRatingSummary {
   id: string
   title: string
   description?: string | null
@@ -49,8 +55,6 @@ export interface RouteDetails {
   poiEnrichmentStatus: RoutePoiEnrichmentStatus
 
   gpxAvailable: boolean
-  rating: number
-  reviewCount: number
 
   poiEnrichedFailedAt: string | null
   poiEnrichedFailedError: string | null
