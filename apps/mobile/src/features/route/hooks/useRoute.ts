@@ -21,6 +21,7 @@ export const useRoute = () => {
   )
   const loadGpxUrl = useRouteStore((state) => state.loadGpxUrl)
   const reEnrichRoutePois = useRouteStore((state) => state.reEnrichRoutePois)
+  const rateRoute = useRouteStore((state) => state.rateRoute)
 
   return {
     activeRouteId,
@@ -37,5 +38,6 @@ export const useRoute = () => {
     loadFeaturedRoutePois,
     loadGpxUrl,
     reEnrichRoutePois,
+    rateRoute,
   }
 }

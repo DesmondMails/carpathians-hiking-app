@@ -4,6 +4,7 @@ import {
   RouteDetails,
   RouteListItem,
   RoutePoisResponse,
+  RouteRatingSummary,
 } from '@hiking/shared';
 import {
   Body,
@@ -33,10 +34,12 @@ import { CompleteRouteImageUploadDto } from './dto/complete-route-image-upload.d
 import { CreateRouteImagePresignedDto } from './dto/create-route-image-presigned.dto';
 import { CreateRouteDto } from './dto/create-route.dto';
 import { GetMyRoutesDto } from './dto/get-my-routes.dto';
+import { RateRouteDto } from './dto/rate-route.dto';
 import { SavedRouteQueryDto } from './dto/saved-route-query.dto';
 import { SearchRouteQueryDto } from './dto/search-route-query.dto';
 import { SetRouteCoverDto } from './dto/set-route-cover.dto';
 import { UpdateRouteDto } from './dto/update-route.dto';
+import { RateRoutesService } from './rate-routes.service';
 import { RoutesService } from './routes.service';
 import { SavedRoutesService } from './saved-routes.service';
 
@@ -47,6 +50,7 @@ export class RoutesController {
   constructor(
     private routesService: RoutesService,
     private savedRoutesService: SavedRoutesService,
+    private rateRoutesService: RateRoutesService,
   ) {}
 
   @Post()
@@ -90,6 +94,24 @@ export class RoutesController {
     @Body() updateRouteDto: UpdateRouteDto,
   ): Promise<Route> {
     return this.routesService.updateRoute(routeId, user.id, updateRouteDto);
+  }
+
+  @ApiOperation({ summary: 'Оцінити маршрут' })
+  @ApiResponse({ status: 200, description: 'Маршрут успішно оцінений' })
+  @ApiResponse({ status: 401, description: 'Користувач не авторизований' })
+  @ApiResponse({
+    status: 403,
+    description: 'Користувач не має доступу до цього маршруту',
+  })
+  @ApiResponse({ status: 404, description: 'Маршрут не знайдено' })
+  @Post(':id/rate')
+  @HttpCode(HttpStatus.OK)
+  async rateRoute(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') routeId: string,
+    @Body() rateRouteDto: RateRouteDto,
+  ): Promise<RouteRatingSummary> {
+    return this.rateRoutesService.rateRoute(user.id, routeId, rateRouteDto);
   }
 
   @Get(':id/edit')
@@ -139,6 +161,24 @@ export class RoutesController {
     searchQuery?: GetMyRoutesDto,
   ): Promise<RouteListItem[]> {
     return this.routesService.getMyRoutes(user.id, searchQuery);
+  }
+
+  @Get('my/rated')
+  @ApiOperation({ summary: 'Отримати маршрути, які я оцінив' })
+  @ApiResponse({
+    status: 200,
+    description: 'Оцінені маршрути успішно отримані',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Некоректні параметри пагінації',
+  })
+  async getMyRatedRoutes(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query()
+    searchQuery?: GetMyRoutesDto,
+  ): Promise<RouteListItem[]> {
+    return this.rateRoutesService.getMyRatedRoutes(user.id, searchQuery);
   }
 
   @Get(':id/pois')

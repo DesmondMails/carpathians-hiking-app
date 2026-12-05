@@ -1,9 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 
+import type { RouteListRow } from 'src/common/types';
 import { Prisma, SavedRoute } from 'src/prisma/generated/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 
-import { RouteListRow, RoutesService } from './routes.service';
+import { RoutesService } from './routes.service';
 import { SavedRoutesService } from './saved-routes.service';
 import { PoiEnrichmentService } from '../poi-enrichment/poi-enrichment.service';
 import { StorageService } from '../storage/storage.service';
@@ -26,6 +27,8 @@ const route: RouteListRow = {
   distanceM: 12000,
   elevationGainM: 800,
   durationH: 5,
+  ratingAverage: null,
+  ratingCount: 0,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-02T00:00:00Z'),
 };
@@ -86,6 +89,8 @@ describe('Saved routes and personalized route lists', () => {
     expect(result[0]).toMatchObject({
       createdAt: route.createdAt.toISOString(),
       coverImageUrl: null,
+      rating: 0,
+      reviewCount: 0,
     });
     expect(prisma.route.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.route.findMany).toHaveBeenCalledWith(
@@ -102,11 +107,31 @@ describe('Saved routes and personalized route lists', () => {
     );
   });
 
+  it('filters by the stored average before paginating and returns the summary', async () => {
+    prisma.route.findMany.mockResolvedValue([
+      { ...route, ratingAverage: 4.25, ratingCount: 2, savedRoutes: [] },
+    ]);
+
+    const result = await routesService.getAllRoutes(saved.userId, {
+      minRating: 4,
+      limit: 1,
+    });
+
+    expect(result[0]).toMatchObject({ rating: 4.25, reviewCount: 2 });
+    expect(result[0]).not.toHaveProperty('ratingAverage');
+    expect(prisma.route.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ ratingAverage: { gte: 4 } }),
+        take: 1,
+      }),
+    );
+  });
+
   it('marks Saved cards true and restricts the list to the user and published routes', async () => {
     prisma.savedRoute.findMany.mockResolvedValue([{ route }]);
 
     await expect(
-      savedRoutesService.getSavedRoutes(saved.userId),
+      savedRoutesService.getSavedRoutes(saved.userId, {}),
     ).resolves.toEqual([
       expect.objectContaining({ id: route.id, isSaved: true }),
     ]);

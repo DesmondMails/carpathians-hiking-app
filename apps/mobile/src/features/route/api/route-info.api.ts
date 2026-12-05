@@ -1,4 +1,8 @@
-import { RouteDetails, RoutePoisResponse } from '@hiking/shared'
+import {
+  RouteDetails,
+  RoutePoisResponse,
+  RouteRatingSummary,
+} from '@hiking/shared'
 
 import { apiClient } from '@/src/shared/api/client'
 
@@ -37,5 +41,17 @@ export const routeInfoApi = {
 
   async reEnrichRoutePois(routeId: string): Promise<void> {
     await apiClient.post(`/routes/${routeId}/poi-enrichment`)
+  },
+
+  async rateRoute(
+    routeId: string,
+    rating: number,
+  ): Promise<RouteRatingSummary> {
+    const { data } = await apiClient.post<RouteRatingSummary>(
+      `/routes/${routeId}/rate`,
+      { rating },
+    )
+
+    return data
   },
 }

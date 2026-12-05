@@ -31,7 +31,11 @@ export default function ProfileScreen() {
             title='Мої маршрути'
             route='/profile/my-routes'
           />
-          <ProfileLinkButton icon='star' title='Мої оцінки' />
+          <ProfileLinkButton
+            icon='star'
+            title='Мої оцінки'
+            route='/profile/my-ratings'
+          />
         </View>
 
         <Logout />

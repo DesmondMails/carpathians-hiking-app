@@ -125,4 +125,6 @@ export const ROUTE_LIST_SELECT = {
   durationH: true,
   createdAt: true,
   updatedAt: true,
+  ratingAverage: true,
+  ratingCount: true,
 } satisfies Prisma.RouteSelect;
