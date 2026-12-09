@@ -15,6 +15,7 @@ interface HomepageState {
   loadHomePageData: (payload?: GetHomePayload) => Promise<void>
   reloadHomePageData: () => Promise<void>
   changeIsSavedStatus: (routeId: string, status: boolean) => void
+  removeRouteLocally: (routeId: string) => void
 }
 
 export const useHomepageStore = create<HomepageState>((set, get) => ({
@@ -61,6 +62,25 @@ export const useHomepageStore = create<HomepageState>((set, get) => ({
       homepageData: {
         carousel: updateList(data.carousel),
         recommendations: updateList(data.recommendations),
+      },
+    })
+  },
+  removeRouteLocally: (routeId) => {
+    const data = get().homepageData
+
+    if (!data) {
+      return
+    }
+
+    const removeFromList = (list: HomeKindWithList): HomeKindWithList => ({
+      ...list,
+      routes: list.routes.filter((route) => route.id !== routeId),
+    })
+
+    set({
+      homepageData: {
+        carousel: removeFromList(data.carousel),
+        recommendations: removeFromList(data.recommendations),
       },
     })
   },

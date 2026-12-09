@@ -42,6 +42,7 @@ interface RouteState {
   reEnrichRoutePois: (routeId: string) => Promise<void>
   changeIsSavedStatus: (routeId: string, isSaved: boolean) => void
   rateRoute: (routeId: string, rating: number) => Promise<void>
+  removeRouteLocally: (routeId: string) => void
 }
 
 export const useRouteStore = create<RouteState>((set, get) => {
@@ -303,6 +304,12 @@ export const useRouteStore = create<RouteState>((set, get) => {
         )
         throw error
       }
+    },
+
+    removeRouteLocally: (routeId) => {
+      if (get().route?.id !== routeId) return
+
+      set({ route: null, activeRouteId: null })
     },
   }
 })

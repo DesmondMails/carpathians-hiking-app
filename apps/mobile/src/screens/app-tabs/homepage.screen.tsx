@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 
 import { ScrollView, StyleSheet, View } from 'react-native'
 
@@ -22,7 +22,7 @@ export default function HomepageScreen() {
     router.push('/explore')
   }
 
-  useEffect(() => {
+  const handleLoadHomePageData = useCallback(() => {
     if (isLocationLoading) {
       return
     }
@@ -35,9 +35,14 @@ export default function HomepageScreen() {
     loadHomePageData(params)
   }, [loadHomePageData, location?.coords, isLocationLoading])
 
+  useEffect(() => {
+    handleLoadHomePageData()
+  }, [handleLoadHomePageData])
+
   return (
     <View style={styles.root}>
       <ScrollView
+        bounces={false}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 110 }}
       >

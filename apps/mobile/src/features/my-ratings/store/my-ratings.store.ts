@@ -14,6 +14,7 @@ interface MyRatingsState {
   loadRatedRoutes: () => void
   loadMoreRatedRoutes: () => void
   changeIsSavedStatus: (routeId: string, isSaved: boolean) => void
+  removeRouteLocally: (routeId: string) => void
 }
 
 export const useMyRatingsStore = create<MyRatingsState>((set, get) => ({
@@ -66,6 +67,13 @@ export const useMyRatingsStore = create<MyRatingsState>((set, get) => ({
       ratedRoutes: state.ratedRoutes.map((route) =>
         route.id === routeId ? { ...route, isSaved } : route
       ),
+    }))
+  },
+
+  // The next page offset is `ratedRoutes.length`, so it shrinks with the list
+  removeRouteLocally: (routeId) => {
+    set((state) => ({
+      ratedRoutes: state.ratedRoutes.filter((route) => route.id !== routeId),
     }))
   },
 }))
