@@ -127,6 +127,20 @@ describe('Saved routes and personalized route lists', () => {
     );
   });
 
+  it('searches title and region with escaped, case-insensitive text', async () => {
+    prisma.route.findMany.mockResolvedValue([]);
+
+    await routesService.getAllRoutes(saved.userId, { searchText: ' 50%_гор ' });
+
+    const [args] = prisma.route.findMany.mock.calls[0] as [
+      { where: { OR: unknown } },
+    ];
+    expect(args.where.OR).toEqual([
+      { title: { contains: '50\\%\\_гор', mode: 'insensitive' } },
+      { region: { contains: '50\\%\\_гор', mode: 'insensitive' } },
+    ]);
+  });
+
   it('marks Saved cards true and restricts the list to the user and published routes', async () => {
     prisma.savedRoute.findMany.mockResolvedValue([{ route }]);
 

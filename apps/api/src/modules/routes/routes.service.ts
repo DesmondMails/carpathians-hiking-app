@@ -47,6 +47,7 @@ import { SearchRouteQueryDto } from './dto/search-route-query.dto';
 import { UpdateRouteDto } from './dto/update-route.dto';
 import { toRoutePoisResponse } from './mappers/route-view.mapper';
 import { calculateDerivedRouteValues } from './utils/calculate-derived-route-values';
+import { buildRouteTextSearchWhere } from './utils/route-text-search';
 import { PoiEnrichmentService } from '../poi-enrichment/poi-enrichment.service';
 import { FinalizeRouteDraftDto } from '../routes-draft/dto/finalize-route-draft.dto';
 import { StorageService } from '../storage/storage.service';
@@ -594,8 +595,6 @@ export class RoutesService {
       ? await this.searchNearbyRoutes(longitude, latitude, radiusM)
       : undefined;
 
-    const searchText = searchQuery?.searchText?.trim();
-
     const routes = await this.prisma.route.findMany({
       where: {
         id: nearbyIds ? { in: nearbyIds } : undefined,
@@ -622,12 +621,7 @@ export class RoutesService {
           searchQuery?.minRating == null
             ? undefined
             : { gte: searchQuery.minRating },
-        OR: searchText
-          ? [
-              { title: { contains: searchText, mode: 'insensitive' } },
-              { region: { contains: searchText, mode: 'insensitive' } },
-            ]
-          : undefined,
+        OR: buildRouteTextSearchWhere(searchQuery?.searchText),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,

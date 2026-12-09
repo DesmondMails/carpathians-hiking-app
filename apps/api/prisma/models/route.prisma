@@ -35,6 +35,9 @@ model Route {
   @@index([createdByUserId])
   @@index([status])
   @@index([startPoint], type: Gist)
+  // Trigram GIN indexes serve the `contains` + `mode: 'insensitive'` (ILIKE '%…%') text search.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([region(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
 enum RouteStatus {
