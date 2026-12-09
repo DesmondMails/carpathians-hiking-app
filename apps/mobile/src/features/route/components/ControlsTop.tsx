@@ -52,6 +52,8 @@ export const ControlsTop: FC<ControlsTopProps> = ({
   const handleRouteBack = () => {
     if (!router.canGoBack()) {
       router.push('/(app)/(tabs)/explore')
+
+      return
     }
 
     router.back()
