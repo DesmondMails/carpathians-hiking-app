@@ -9,6 +9,11 @@ below is read on startup. A missing required one stops the app with
 - [ ] The Postgres host supports the **PostGIS** extension. Migration
       `20261104110859_add_postgis` runs `CREATE EXTENSION postgis`, so the DB
       user needs permission to create extensions.
+- [ ] Migration `20261209130000_route_text_search_trgm` runs
+      `CREATE EXTENSION pg_trgm` (a trusted extension since PG 13, so the
+      database owner can create it without superuser) and builds two GIN
+      indexes on `Route`. The plain `CREATE INDEX` blocks writes to `Route`
+      while it builds; fine at the current table size.
 - [ ] `DATABASE_URL` points at the production database.
 - [ ] Generate the Prisma client before building. `src/prisma/generated` is not
       committed:
