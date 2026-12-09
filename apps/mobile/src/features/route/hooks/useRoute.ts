@@ -4,10 +4,10 @@ export const useRoute = () => {
   const activeRouteId = useRouteStore((state) => state.activeRouteId)
   const isLoading = useRouteStore((state) => state.isLoading)
   const isFeaturedPoisLoading = useRouteStore(
-    (state) => state.isFeaturedPoisLoading,
+    (state) => state.isFeaturedPoisLoading
   )
   const featuredPoisError = useRouteStore(
-    (state) => state.reEnrichmentError ?? state.featuredPoisError,
+    (state) => state.reEnrichmentError ?? state.featuredPoisError
   )
   const featuredPoiMarkers = useRouteStore((state) => state.featuredPoiMarkers)
   const allPoiMarkers = useRouteStore((state) => state.allPoiMarkers)
@@ -17,7 +17,7 @@ export const useRoute = () => {
   const loadRoute = useRouteStore((state) => state.loadRoute)
   const loadRoutePois = useRouteStore((state) => state.loadRoutePois)
   const loadFeaturedRoutePois = useRouteStore(
-    (state) => state.loadFeaturedRoutePois,
+    (state) => state.loadFeaturedRoutePois
   )
   const loadGpxUrl = useRouteStore((state) => state.loadGpxUrl)
   const reEnrichRoutePois = useRouteStore((state) => state.reEnrichRoutePois)

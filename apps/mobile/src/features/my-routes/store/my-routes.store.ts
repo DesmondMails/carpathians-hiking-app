@@ -14,6 +14,7 @@ interface MyRoutesState {
   loadMyRoutes: () => void
   loadMoreRoutes: () => void
   changeIsSavedStatus: (routeId: string, isSaved: boolean) => void
+  removeRouteLocally: (routeId: string) => void
 }
 
 export const useMyRoutesStore = create<MyRoutesState>((set, get) => ({
@@ -63,6 +64,13 @@ export const useMyRoutesStore = create<MyRoutesState>((set, get) => ({
       myRoutes: state.myRoutes.map((route) =>
         route.id === routeId ? { ...route, isSaved } : route
       ),
+    }))
+  },
+
+  // The next page offset is `myRoutes.length`, so it shrinks with the list
+  removeRouteLocally: (routeId) => {
+    set((state) => ({
+      myRoutes: state.myRoutes.filter((route) => route.id !== routeId),
     }))
   },
 }))

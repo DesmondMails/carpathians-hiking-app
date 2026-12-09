@@ -21,6 +21,7 @@ import { usePoiEnrichmentRetry } from '@/src/features/route/hooks/usePoiEnrichme
 import { useRoute } from '@/src/features/route/hooks/useRoute'
 import { ensureGpxFile, shareGpxFile } from '@/src/features/route/utils/gpxFile'
 import { buildRouteLink } from '@/src/features/route/utils/routeLink'
+import { useSharedRouteRemovalStore } from '@/src/shared/store/route-removal-shared.store'
 import { useSharedSavedRouteStore } from '@/src/shared/store/saved-shared.store'
 import { toast } from '@/src/shared/store/toast.store'
 import { colors } from '@/src/theme/colors'
@@ -43,6 +44,7 @@ export default function RouteScreen() {
 
   const saveRoute = useSharedSavedRouteStore((s) => s.saveRoute)
   const unsaveRoute = useSharedSavedRouteStore((s) => s.unsaveRoute)
+  const removeRoute = useSharedRouteRemovalStore((s) => s.removeRoute)
 
   const [scrollEnabled, setScrollEnabled] = useState(true)
 
@@ -56,6 +58,12 @@ export default function RouteScreen() {
     }
 
     saveRoute(route.id)
+  }
+
+  const handleDelete = async () => {
+    if (!route) return
+
+    await removeRoute(route.id)
   }
 
   const handleShare = async () => {
@@ -140,6 +148,7 @@ export default function RouteScreen() {
         saved={route.isSaved}
         onSave={handleSave}
         onShare={handleShare}
+        onDelete={isOwner ? handleDelete : undefined}
         onEdit={isOwner ? handleEdit : undefined}
       />
 

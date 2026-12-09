@@ -42,6 +42,7 @@ interface ExploreState {
   retryLoadMore: () => Promise<boolean>
   invalidateRoutes: () => void
   changeIsSavedStatus: (routeId: string, isSave: boolean) => void
+  removeRouteLocally: (routeId: string) => void
 }
 
 // Next pages only extend results of the current, successfully loaded search
@@ -216,6 +217,17 @@ export const useExploreStore = create<ExploreState>((set, get) => {
       })
 
       set({ routes: [...routesWithChangedStatus] })
+    },
+    removeRouteLocally: (routeId) => {
+      set((state) => {
+        const routes = state.routes.filter((route) => route.id !== routeId)
+
+        // The server list shrinks too, so the next page starts earlier
+        return {
+          routes,
+          offset: state.offset - (state.routes.length - routes.length),
+        }
+      })
     },
   }
 })

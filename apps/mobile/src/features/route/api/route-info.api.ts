@@ -15,7 +15,7 @@ export const routeInfoApi = {
 
   async getRoutePois(routeId: string): Promise<RoutePoisResponse> {
     const { data } = await apiClient.get<RoutePoisResponse>(
-      `/routes/${routeId}/pois`,
+      `/routes/${routeId}/pois`
     )
 
     return data
@@ -23,11 +23,11 @@ export const routeInfoApi = {
 
   async getFeaturedRoutePois(
     routeId: string,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<RoutePoisResponse> {
     const { data } = await apiClient.get<RoutePoisResponse>(
       `/routes/${routeId}/pois/featured`,
-      { signal },
+      { signal }
     )
 
     return data
@@ -45,11 +45,11 @@ export const routeInfoApi = {
 
   async rateRoute(
     routeId: string,
-    rating: number,
+    rating: number
   ): Promise<RouteRatingSummary> {
     const { data } = await apiClient.post<RouteRatingSummary>(
       `/routes/${routeId}/rate`,
-      { rating },
+      { rating }
     )
 
     return data

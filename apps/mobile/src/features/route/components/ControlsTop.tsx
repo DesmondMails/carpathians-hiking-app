@@ -1,4 +1,4 @@
-import { FC } from 'react'
+import { FC, useState } from 'react'
 
 import { Pressable, StyleSheet, View } from 'react-native'
 
@@ -6,12 +6,14 @@ import { Feather, Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { ConfirmDeleteModal } from '@/src/shared/components'
 import { colors } from '@/src/theme/colors'
 
 interface ControlsTopProps {
   onSave: () => void
   onShare: () => void
   onEdit?: () => void
+  onDelete?: () => Promise<void>
   saved: boolean
 }
 
@@ -19,19 +21,45 @@ export const ControlsTop: FC<ControlsTopProps> = ({
   onSave,
   onShare,
   onEdit,
+  onDelete,
   saved,
 }) => {
+  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false)
+  const [isRouteDeleting, setIsRouteDeleting] = useState(false)
+
   const { top } = useSafeAreaInsets()
 
   const router = useRouter()
 
+  const confirmRemoveRoute = async () => {
+    if (!onDelete) return
+
+    setIsRouteDeleting(true)
+
+    try {
+      await onDelete()
+
+      setIsDeleteModalVisible(false)
+
+      handleRouteBack()
+    } catch {
+      setIsDeleteModalVisible(false)
+    } finally {
+      setIsRouteDeleting(false)
+    }
+  }
+
+  const handleRouteBack = () => {
+    if (!router.canGoBack()) {
+      router.push('/(app)/(tabs)/explore')
+    }
+
+    router.back()
+  }
+
   return (
     <View style={[styles.topRow, { paddingTop: top + 10 }]}>
-      <Pressable
-        style={styles.iconBtn}
-        onPress={() => router.back()}
-        hitSlop={8}
-      >
+      <Pressable style={styles.iconBtn} onPress={handleRouteBack} hitSlop={8}>
         <Feather name='arrow-left' size={18} color={colors.textWhite} />
       </Pressable>
 
@@ -42,18 +70,38 @@ export const ControlsTop: FC<ControlsTopProps> = ({
           </Pressable>
         ) : null}
 
-        <Pressable style={styles.iconBtn} onPress={onSave} hitSlop={8}>
-          <Ionicons
-            name={saved ? 'bookmark' : 'bookmark-outline'}
-            size={18}
-            color={saved ? colors.primary : colors.textWhite}
-          />
-        </Pressable>
+        {onDelete ? (
+          <Pressable
+            style={styles.iconBtn}
+            disabled={isRouteDeleting}
+            onPress={() => setIsDeleteModalVisible(true)}
+            hitSlop={8}
+          >
+            <Ionicons name='trash' size={18} color={colors.textWhite} />
+          </Pressable>
+        ) : (
+          <Pressable style={styles.iconBtn} onPress={onSave} hitSlop={8}>
+            <Ionicons
+              name={saved ? 'bookmark' : 'bookmark-outline'}
+              size={18}
+              color={saved ? colors.primary : colors.textWhite}
+            />
+          </Pressable>
+        )}
 
         <Pressable style={styles.iconBtn} onPress={onShare} hitSlop={8}>
           <Feather name='share-2' size={16} color={colors.textWhite} />
         </Pressable>
       </View>
+
+      <ConfirmDeleteModal
+        visible={isDeleteModalVisible}
+        title='Видалити маршрут?'
+        message='Маршрут буде видалено назавжди. Цю дію неможливо скасувати.'
+        loading={isRouteDeleting}
+        onConfirm={confirmRemoveRoute}
+        onCancel={() => setIsDeleteModalVisible(false)}
+      />
     </View>
   )
 }

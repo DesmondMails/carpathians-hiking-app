@@ -24,6 +24,7 @@ export const colors = {
   // STATES
   success: '#22c55e',
   warning: '#ef4444',
+  warningLight: '#fee2e2',
 
   // GRAYSCALE
   gray100: '#f3f4f6',
