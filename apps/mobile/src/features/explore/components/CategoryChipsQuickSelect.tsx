@@ -1,13 +1,9 @@
 import { FC } from 'react'
 
-import { Pressable, ScrollView, StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 
-import { Feather } from '@expo/vector-icons'
-
-import { AppText } from '@/src/shared/components/AppText'
+import { FilterChip } from '@/src/shared/components/FilterChip'
 import { isSameValue } from '@/src/shared/utils/isSameValue'
-import { colors } from '@/src/theme/colors'
-import { typography } from '@/src/theme/typography'
 
 import { DEFAULT_FORM_VALUES, EXPLORE_CATEGORIES } from '../constants'
 import { SearchFormValues } from '../schemas/search.schema'
@@ -49,20 +45,13 @@ export const CategoryChipsQuickSelect: FC<CategoryChipsQuickSelectProps> = ({
         const isActive = isCategoryActive(cat.value, appliedFilters)
 
         return (
-          <Pressable
+          <FilterChip
             key={cat.label}
-            style={[cc.chip, isActive && cc.chipActive]}
+            label={cat.label}
+            icon={cat.icon as any}
+            isActive={isActive}
             onPress={() => handleQuickFilterSelected(cat.value)}
-          >
-            <Feather
-              name={cat.icon as any}
-              size={13}
-              color={isActive ? colors.white : colors.textSecondary}
-            />
-            <AppText style={[cc.label, isActive && cc.labelActive]}>
-              {cat.label}
-            </AppText>
-          </Pressable>
+          />
         )
       })}
     </ScrollView>
@@ -71,22 +60,4 @@ export const CategoryChipsQuickSelect: FC<CategoryChipsQuickSelectProps> = ({
 
 const cc = StyleSheet.create({
   row: { paddingHorizontal: 16, gap: 8, paddingBottom: 4 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 200,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: colors.white,
-    borderWidth: 1.5,
-    borderColor: colors.gray200,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  label: {
-    fontFamily: typography.bodyMedium.fontFamily,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  labelActive: { color: colors.white },
 })
