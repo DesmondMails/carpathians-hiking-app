@@ -3,7 +3,14 @@ import { StyleSheet } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 
 import { RoutesListFooter } from '@/src/features/explore/components/RoutesListFooter'
-import { AllRouteCard, RoutesEmptyState } from '@/src/shared/components'
+import {
+  AllRouteCard,
+  FILTERED_EMPTY_STATE_DESCRIPTION,
+  FILTERED_EMPTY_STATE_TITLE,
+  RouteCollectionListProps,
+  RoutesEmptyState,
+  filterByDifficulty,
+} from '@/src/shared/components'
 import { TAB_BAR_HEIGHT } from '@/src/shared/constants'
 import { spacing } from '@/src/theme/spacing'
 
@@ -13,13 +20,20 @@ import {
 } from '../constants'
 import { useMyRatings } from '../hooks/useMyRatings'
 
-export const MyRatingsList = () => {
+export const MyRatingsList = ({
+  ListHeaderComponent,
+  difficulty,
+}: RouteCollectionListProps) => {
   const { ratedRoutes, isLoading, hasMore, loadError, loadMoreRatedRoutes } =
     useMyRatings()
 
+  const visibleRoutes = filterByDifficulty(ratedRoutes, difficulty)
+  const isFilteredEmpty = !!difficulty && ratedRoutes.length > 0
+
   return (
     <FlashList
-      data={ratedRoutes}
+      data={visibleRoutes}
+      ListHeaderComponent={ListHeaderComponent}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => (
         <AllRouteCard route={item} saved={item.isSaved} />
@@ -29,8 +43,16 @@ export const MyRatingsList = () => {
         // While hasMore is true the list is still loading or failed to load
         hasMore ? null : (
           <RoutesEmptyState
-            titleText={MY_RATINGS_EMPTY_STATE_TITLE}
-            descriptionText={MY_RATINGS_EMPTY_STATE_DESCRIPTION}
+            titleText={
+              isFilteredEmpty
+                ? FILTERED_EMPTY_STATE_TITLE
+                : MY_RATINGS_EMPTY_STATE_TITLE
+            }
+            descriptionText={
+              isFilteredEmpty
+                ? FILTERED_EMPTY_STATE_DESCRIPTION
+                : MY_RATINGS_EMPTY_STATE_DESCRIPTION
+            }
           />
         )
       }

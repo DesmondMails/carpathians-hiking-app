@@ -6,7 +6,14 @@ import { RouteListItem } from '@hiking/shared'
 import { FlashListRef, FlashList } from '@shopify/flash-list'
 
 import { RoutesListFooter } from '@/src/features/explore/components/RoutesListFooter'
-import { AllRouteCard, RoutesEmptyState } from '@/src/shared/components'
+import {
+  AllRouteCard,
+  FILTERED_EMPTY_STATE_DESCRIPTION,
+  FILTERED_EMPTY_STATE_TITLE,
+  RouteCollectionListProps,
+  RoutesEmptyState,
+  filterByDifficulty,
+} from '@/src/shared/components'
 import { TAB_BAR_HEIGHT } from '@/src/shared/constants'
 import { spacing } from '@/src/theme/spacing'
 
@@ -16,8 +23,14 @@ import {
 } from '../constants'
 import { useSaved } from '../hooks/useSaved'
 
-export const SavedList = () => {
+export const SavedList = ({
+  ListHeaderComponent,
+  difficulty,
+}: RouteCollectionListProps) => {
   const { isLoadingMore, loadError, savedRoutes, loadMoreRoutes } = useSaved()
+
+  const visibleRoutes = filterByDifficulty(savedRoutes, difficulty)
+  const isFilteredEmpty = !!difficulty && savedRoutes.length > 0
 
   const listRef = useRef<FlashListRef<RouteListItem>>(null)
 
@@ -25,12 +38,21 @@ export const SavedList = () => {
     <>
       <FlashList
         ref={listRef}
-        data={savedRoutes}
+        data={visibleRoutes}
+        ListHeaderComponent={ListHeaderComponent}
         maintainVisibleContentPosition={{ disabled: true }}
         ListEmptyComponent={
           <RoutesEmptyState
-            titleText={SAVED_EMPTY_STATE_TITLE}
-            descriptionText={SAVED_EMPTY_STATE_DESCRIPTION}
+            titleText={
+              isFilteredEmpty
+                ? FILTERED_EMPTY_STATE_TITLE
+                : SAVED_EMPTY_STATE_TITLE
+            }
+            descriptionText={
+              isFilteredEmpty
+                ? FILTERED_EMPTY_STATE_DESCRIPTION
+                : SAVED_EMPTY_STATE_DESCRIPTION
+            }
           />
         }
         ListFooterComponent={
