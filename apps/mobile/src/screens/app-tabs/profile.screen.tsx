@@ -1,30 +1,42 @@
+import { useCallback } from 'react'
+
 import { ScrollView, StyleSheet, View } from 'react-native'
 
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { useFocusEffect } from 'expo-router'
+import { setStatusBarStyle } from 'expo-status-bar'
 
 import {
-  ProfileInfo,
   Logout,
+  ProfileHeader,
   ProfileLinkButton,
 } from '@/src/features/profile/components'
-import { AppText } from '@/src/shared/components'
 import { TAB_BAR_HEIGHT } from '@/src/shared/constants'
 import { colors } from '@/src/theme/colors'
 import { spacing } from '@/src/theme/spacing'
 
+// Not in the theme: amber tile for ratings, matches the star colour family
+const RATINGS_ICON_BACKGROUND = '#fef3c7'
+const RATINGS_ICON_COLOR = '#92400e'
+
 export default function ProfileScreen() {
+  // The cover is dark, so the status bar needs light content while focused
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('light')
+
+      return () => setStatusBarStyle('auto')
+    }, [])
+  )
+
   return (
-    <SafeAreaView style={styles.root}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <AppText variant='h1' style={styles.heading} accessibilityRole='header'>
-          Профіль
-        </AppText>
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <ProfileHeader />
 
-        <ProfileInfo />
-
+      <View style={styles.body}>
         <View style={styles.links}>
           <ProfileLinkButton
             icon='map'
@@ -35,12 +47,14 @@ export default function ProfileScreen() {
             icon='star'
             title='Мої оцінки'
             route='/profile/my-ratings'
+            iconBackground={RATINGS_ICON_BACKGROUND}
+            iconColor={RATINGS_ICON_COLOR}
           />
         </View>
 
         <Logout />
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </ScrollView>
   )
 }
 
@@ -51,16 +65,14 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    paddingHorizontal: spacing.xxl,
-    paddingTop: 32,
     paddingBottom: TAB_BAR_HEIGHT + spacing.xxl,
   },
-  heading: {
-    fontSize: 32,
-    lineHeight: 40,
+  body: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.xxl,
   },
   links: {
-    marginTop: 36,
+    marginTop: spacing.xl,
     gap: spacing.md,
   },
 })
