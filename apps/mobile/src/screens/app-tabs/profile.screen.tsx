@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    paddingBottom: TAB_BAR_HEIGHT + spacing.xxl,
+    paddingBottom: TAB_BAR_HEIGHT + spacing.xxxl,
   },
   body: {
     flexGrow: 1,

@@ -30,10 +30,6 @@ const CONTOUR_PATHS = [
   'M-20 210 C110 170 170 240 250 200 S360 160 420 210',
 ]
 
-/**
- * Profile cover: dark banner with contour lines and a ridge, the avatar
- * overlapping onto the light screen background, name and email below it.
- */
 export const ProfileHeader = () => {
   const { top } = useSafeAreaInsets()
   const user = useAuthStore((state) => state.user)
@@ -61,7 +57,12 @@ export const ProfileHeader = () => {
           accessibilityElementsHidden
           importantForAccessibility='no-hide-descendants'
         >
-          <G fill='none' stroke={colors.primary} strokeOpacity={0.22} strokeWidth={1.5}>
+          <G
+            fill='none'
+            stroke={colors.primary}
+            strokeOpacity={0.22}
+            strokeWidth={1.5}
+          >
             {CONTOUR_PATHS.map((d) => (
               <Path key={d} d={d} />
             ))}
@@ -124,7 +125,10 @@ export const ProfileHeader = () => {
             accessibilityLabel='Редагувати ім’я'
             hitSlop={6}
             onPress={() => setIsEditing(true)}
-            style={({ pressed }) => [styles.editName, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.editName,
+              pressed && styles.pressed,
+            ]}
           >
             <Feather name='edit-2' size={14} color={colors.primaryDark} />
           </Pressable>
@@ -148,7 +152,6 @@ export const ProfileHeader = () => {
 const styles = StyleSheet.create({
   cover: {
     backgroundColor: colors.background,
-    paddingHorizontal: spacing.lg,
     overflow: 'hidden',
   },
   ridge: {
@@ -159,6 +162,7 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     height: TITLE_ROW_HEIGHT,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -191,10 +195,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   editName: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },

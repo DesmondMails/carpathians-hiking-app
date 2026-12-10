@@ -32,7 +32,7 @@ export const ProfileLinkButton: FC<ProfileLinkButtonProps> = ({
       onPress={route ? () => router.navigate(route) : undefined}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <View style={[styles.iconTile, { backgroundColor: iconBackground }]}>
+      <View style={[styles.iconTile]}>
         <Feather name={icon} size={20} color={iconColor} />
       </View>
       <AppText variant='button' style={styles.title}>
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 64,
+    minHeight: 62,
     backgroundColor: colors.surface,
     borderColor: colors.gray200,
     borderWidth: 1,
@@ -58,8 +58,6 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   iconTile: {
-    width: 40,
-    height: 40,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
