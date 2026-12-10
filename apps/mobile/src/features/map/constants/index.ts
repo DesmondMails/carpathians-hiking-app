@@ -23,3 +23,7 @@ export const POI_LABEL: Record<RoutePoiType, string> = {
   VIEWPOINT: 'Оглядовий майданчик',
   PEAK: 'Вершина',
 }
+
+export const SELECTED_SCALE = 1.2
+export const PIN_RADIUS = 12
+export const PIN_HITBOX = { width: 8, height: 8 }

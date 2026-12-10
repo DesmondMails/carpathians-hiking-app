@@ -11,7 +11,8 @@
     "ios:device": "expo run:ios --device",
     "web": "expo start --web",
     "lint": "expo lint",
-    "lint:fix": "expo lint --fix"
+    "lint:fix": "expo lint --fix",
+    "gen:poi-pins": "swift ./scripts/gen-poi-pins.swift ../../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Feather.ttf ./assets/images/poi"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

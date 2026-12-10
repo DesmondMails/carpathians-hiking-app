@@ -75,7 +75,7 @@ export const AddImages: FC<AddImagesProps> = ({
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       aspect: [4, 3],
-      quality: 1,
+      quality: 0.7,
       allowsMultipleSelection: true,
       selectionLimit: remainingSlots,
       orderedSelection: true,

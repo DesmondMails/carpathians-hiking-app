@@ -7,6 +7,7 @@ import {
   Camera,
   type CameraRef,
   MapView,
+  type OnPressEvent,
   RasterLayer,
   RasterSource,
   setAccessToken,
@@ -66,8 +67,21 @@ export const MapLibrePreview: FC<MapLibrePreviewProps> = ({
     }
   }, [routeCoordinates])
 
+  const boundsProps = useMemo(() => {
+    if (!bounds) return
+
+    return {
+      ne: bounds?.ne,
+      sw: bounds?.sw,
+      paddingTop: 60,
+      paddingBottom: 70,
+      paddingLeft: 80,
+      paddingRight: 80,
+    }
+  }, [bounds])
+
   const handlePoiPress = useCallback(
-    (e: { features: GeoJSON.Feature[] }) => {
+    (e: OnPressEvent) => {
       const feature = e.features[0]
       if (!feature?.properties) return
 
@@ -76,7 +90,7 @@ export const MapLibrePreview: FC<MapLibrePreviewProps> = ({
 
       setSelectedPoi((prev) => (prev?.id === poi.id ? null : poi))
     },
-    [poiMarkers],
+    [poiMarkers]
   )
 
   const mapStyle = useMemo(() => {
@@ -104,13 +118,9 @@ export const MapLibrePreview: FC<MapLibrePreviewProps> = ({
         {bounds && (
           <Camera
             ref={cameraRef}
-            bounds={{
-              ne: bounds.ne,
-              sw: bounds.sw,
-              paddingTop: 60,
-              paddingBottom: 70,
-              paddingLeft: 80,
-              paddingRight: 80,
+            bounds={boundsProps}
+            defaultSettings={{
+              bounds: boundsProps,
             }}
             animationMode='moveTo'
             animationDuration={0}
