@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { ScrollView, Share, StyleSheet, View } from 'react-native'
 
+import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useAuth } from '@/src/features/auth/hooks/useAuth'
@@ -133,6 +134,14 @@ export default function RouteScreen() {
       })
     }
   }, [id, loadRoute, setActiveRouteId])
+
+  useEffect(() => {
+    const hasRouteImages = route && route?.imageUrls?.length > 0
+
+    if (hasRouteImages) {
+      Image.prefetch(route.imageUrls.slice(0, 2))
+    }
+  }, [route])
 
   const isOwner = route?.id === id && route.createdBy.id === user?.id
 

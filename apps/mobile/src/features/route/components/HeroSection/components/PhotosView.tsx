@@ -31,7 +31,7 @@ export const PhotosView: FC<PhotosViewProps> = ({ imageUrls, height }) => {
         setActiveIndex(viewableItems[0].index)
       }
     },
-    [],
+    []
   )
 
   const handleDotPress = useCallback((index: number) => {
@@ -55,11 +55,14 @@ export const PhotosView: FC<PhotosViewProps> = ({ imageUrls, height }) => {
         })}
         viewabilityConfig={viewabilityConfig.current}
         onViewableItemsChanged={onViewableItemsChanged}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <Image
             source={{ uri: item }}
             style={{ width, height }}
             contentFit='cover'
+            cachePolicy='memory-disk'
+            transition={150}
+            priority={index === 0 ? 'high' : 'normal'}
           />
         )}
         ref={flatListRef}

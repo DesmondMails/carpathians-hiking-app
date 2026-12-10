@@ -1,19 +1,36 @@
-import { FC, useCallback } from 'react'
+import { FC, useMemo } from 'react'
 
-import { View, StyleSheet } from 'react-native'
-
-import { Feather } from '@expo/vector-icons'
 import type { RoutePoi } from '@hiking/shared'
-import { PointAnnotation } from '@maplibre/maplibre-react-native'
+import {
+  CircleLayer,
+  Images,
+  ShapeSource,
+  SymbolLayer,
+  type OnPressEvent,
+} from '@maplibre/maplibre-react-native'
 
-import { colors } from '@/src/theme/colors'
+import { PIN_HITBOX, PIN_RADIUS, SELECTED_SCALE } from '../../../constants'
 
-import { POI_COLOR, POI_ICON } from '../../../constants'
+// Pins are pre-rendered PNGs (see scripts/gen-poi-pins.swift), so MapLibre
+// draws all markers in one GPU layer instead of one native view per POI.
+// Image names follow `poi-<type lowercase>[-selected]`.
+const POI_IMAGES = {
+  'poi-water': require('@/assets/images/poi/poi-water.png'),
+  'poi-water-selected': require('@/assets/images/poi/poi-water-selected.png'),
+  'poi-shelter': require('@/assets/images/poi/poi-shelter.png'),
+  'poi-shelter-selected': require('@/assets/images/poi/poi-shelter-selected.png'),
+  'poi-camp': require('@/assets/images/poi/poi-camp.png'),
+  'poi-camp-selected': require('@/assets/images/poi/poi-camp-selected.png'),
+  'poi-viewpoint': require('@/assets/images/poi/poi-viewpoint.png'),
+  'poi-viewpoint-selected': require('@/assets/images/poi/poi-viewpoint-selected.png'),
+  'poi-peak': require('@/assets/images/poi/poi-peak.png'),
+  'poi-peak-selected': require('@/assets/images/poi/poi-peak-selected.png'),
+}
 
 interface PoiMarkersProps {
   poiMarkers: RoutePoi[]
   selectedPoi: RoutePoi | null
-  handlePoiPress: (e: { features: GeoJSON.Feature[] }) => void
+  handlePoiPress: (e: OnPressEvent) => void
 }
 
 export const PoiMarkers: FC<PoiMarkersProps> = ({
@@ -21,66 +38,73 @@ export const PoiMarkers: FC<PoiMarkersProps> = ({
   selectedPoi,
   handlePoiPress,
 }) => {
-  const makeFeature = useCallback(
-    (poi: RoutePoi): GeoJSON.Feature => ({
-      type: 'Feature',
-      geometry: {
-        type: 'Point',
-        coordinates: [poi.longitude, poi.latitude],
-      },
-      properties: { id: poi.id, type: poi.type, label: poi.label },
+  const poiGeoJSON = useMemo(
+    (): GeoJSON.FeatureCollection<GeoJSON.Point> => ({
+      type: 'FeatureCollection',
+      features: poiMarkers.map((poi) => ({
+        type: 'Feature',
+        id: poi.id,
+        geometry: {
+          type: 'Point',
+          coordinates: [poi.longitude, poi.latitude],
+        },
+        properties: { id: poi.id, type: poi.type },
+      })),
     }),
-    [],
+    [poiMarkers]
   )
+
+  const isSelected = ['==', ['get', 'id'], selectedPoi?.id ?? '']
 
   return (
     <>
-      {poiMarkers.map((poi) => {
-        const isSelected = selectedPoi?.id === poi.id
-        return (
-          <PointAnnotation
-            key={poi.id}
-            id={`poi-${poi.id}`}
-            coordinate={[poi.longitude, poi.latitude]}
-            onSelected={() => handlePoiPress({ features: [makeFeature(poi)] })}
-          >
-            <View
-              style={[
-                styles.poiPin,
-                {
-                  backgroundColor: POI_COLOR[poi.type] ?? colors.primary,
-                  borderColor: isSelected
-                    ? colors.textWhite
-                    : colors.textLightGray,
-                  transform: [{ scale: isSelected ? 1.2 : 1 }],
-                },
-              ]}
-            >
-              <Feather
-                name={POI_ICON[poi.type] as any}
-                size={8}
-                color={colors.textWhite}
-              />
-            </View>
-          </PointAnnotation>
-        )
-      })}
+      <Images images={POI_IMAGES} />
+
+      {/* Visual layer only: symbol hit-testing uses the whole PNG box
+          (incl. transparent shadow padding), so it gets no onPress */}
+      <ShapeSource id='poi-source' shape={poiGeoJSON}>
+        <SymbolLayer
+          id='poi-layer'
+          style={{
+            iconImage: [
+              'concat',
+              'poi-',
+              ['downcase', ['get', 'type']],
+              ['case', isSelected, '-selected', ''],
+            ] as any,
+            iconSize: ['case', isSelected, SELECTED_SCALE, 1] as any,
+            // Draw the selected pin above its neighbours
+            symbolSortKey: ['case', isSelected, 1, 0] as any,
+            iconAnchor: 'center',
+            // PointAnnotation never hid overlapping pins; keep that behaviour
+            iconAllowOverlap: true,
+            iconIgnorePlacement: true,
+          }}
+        />
+      </ShapeSource>
+
+      {/* Invisible hit target: circle queries are geometric, so the touch area
+          is exactly the pin circle. Separate source because a source's tap
+          query covers all of its child layers, including the symbol one */}
+      <ShapeSource
+        id='poi-hit-source'
+        shape={poiGeoJSON}
+        hitbox={PIN_HITBOX}
+        onPress={handlePoiPress}
+      >
+        <CircleLayer
+          id='poi-hit-layer'
+          style={{
+            circleRadius: [
+              'case',
+              isSelected,
+              PIN_RADIUS * SELECTED_SCALE,
+              PIN_RADIUS,
+            ] as any,
+            circleOpacity: 0,
+          }}
+        />
+      </ShapeSource>
     </>
   )
 }
-
-const styles = StyleSheet.create({
-  poiPin: {
-    width: 18,
-    height: 18,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 3,
-    elevation: 4,
-  },
-})
