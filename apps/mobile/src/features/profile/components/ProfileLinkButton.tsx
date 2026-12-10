@@ -1,6 +1,6 @@
 import { ComponentProps, FC } from 'react'
 
-import { Pressable, StyleSheet } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Feather } from '@expo/vector-icons'
 import { Href, useRouter } from 'expo-router'
@@ -13,12 +13,16 @@ interface ProfileLinkButtonProps {
   icon: ComponentProps<typeof Feather>['name']
   title: string
   route?: Href
+  iconColor?: string
+  iconBackground?: string
 }
 
 export const ProfileLinkButton: FC<ProfileLinkButtonProps> = ({
   icon,
   title,
   route,
+  iconColor = colors.primaryDark,
+  iconBackground = colors.primaryLight,
 }) => {
   const router = useRouter()
 
@@ -28,7 +32,9 @@ export const ProfileLinkButton: FC<ProfileLinkButtonProps> = ({
       onPress={route ? () => router.navigate(route) : undefined}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Feather name={icon} size={24} color={colors.textPrimary} />
+      <View style={[styles.iconTile, { backgroundColor: iconBackground }]}>
+        <Feather name={icon} size={20} color={iconColor} />
+      </View>
       <AppText variant='button' style={styles.title}>
         {title}
       </AppText>
@@ -48,8 +54,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 16,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
     gap: spacing.lg,
+  },
+  iconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     flex: 1,
