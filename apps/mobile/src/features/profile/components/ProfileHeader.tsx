@@ -6,7 +6,7 @@ import { Feather } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Ellipse, G, Path } from 'react-native-svg'
 
-import { AppText } from '@/src/shared/components'
+import { AppText, HeaderBacking } from '@/src/shared/components'
 import { colors } from '@/src/theme/colors'
 import { spacing } from '@/src/theme/spacing'
 
@@ -39,6 +39,8 @@ export const ProfileHeader = () => {
 
   return (
     <View>
+      <HeaderBacking />
+
       <View
         style={[
           styles.cover,

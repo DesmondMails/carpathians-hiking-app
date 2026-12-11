@@ -13,6 +13,7 @@ import { typography } from '@/src/theme/typography'
 
 import { DifficultyFilterChips } from './DifficultyFilterChips'
 import type { DifficultyFilter, RouteCollectionStat } from './types'
+import { HeaderBacking } from '../HeaderBacking'
 
 const BACK_BUTTON_SIZE = 44
 
@@ -35,6 +36,8 @@ export const RouteCollectionHeader: FC<RouteCollectionHeaderProps> = ({
 
   return (
     <View>
+      <HeaderBacking />
+
       <View style={[styles.hero, { paddingTop: top + spacing.sm }]}>
         <View style={styles.navRow}>
           {onBack ? (
