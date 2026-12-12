@@ -74,6 +74,7 @@ npm-workspaces monorepo for a hiking routes app (Carpathians). User-facing strin
 - `apps/mobile`: Expo 54 / React Native 0.81, Expo Router (typed routes, React Compiler on), Zustand, axios, react-hook-form + zod, MapLibre
 - `packages/shared` (`@hiking/shared`): API/mobile contract types and constants
 - `docs/`: design notes for the POI (points of interest) enrichment feature (`poi-overpass-flow.md` is the quick architectural reference)
+- `docs/trips/`: the trips («Хочу в гори») feature. `flow.md` holds the agreed product flow; `design-spec.md` is the screen spec written in terms of existing components. When implementing, read only the relevant spec section; open a `screens/*.webp` image only to check the visual. Don't fetch the design canvas.
 
 ## Commands
 
