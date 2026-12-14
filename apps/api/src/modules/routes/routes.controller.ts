@@ -6,6 +6,7 @@ import {
   RouteDetails,
   RouteListItem,
   RoutePoisResponse,
+  RoutesMapResponse,
   RouteRatingSummary,
   SavedRoutesStatistic,
 } from '@hiking/shared';
@@ -38,6 +39,7 @@ import { CreateRouteImagePresignedDto } from './dto/create-route-image-presigned
 import { CreateRouteDto } from './dto/create-route.dto';
 import { GetMyRoutesDto } from './dto/get-my-routes.dto';
 import { RateRouteDto } from './dto/rate-route.dto';
+import { RoutesMapQueryDto } from './dto/routes-map-query.dto';
 import { SavedRouteQueryDto } from './dto/saved-route-query.dto';
 import { SearchRouteQueryDto } from './dto/search-route-query.dto';
 import { SetRouteCoverDto } from './dto/set-route-cover.dto';
@@ -162,6 +164,23 @@ export class RoutesController {
     searchQuery?: SearchRouteQueryDto,
   ): Promise<RouteListItem[]> {
     return this.routesService.getAllRoutes(user.id, searchQuery);
+  }
+
+  @Get('map')
+  @ApiOperation({
+    summary: 'Отримати лінії маршрутів для мапи',
+    description:
+      'Ті самі фільтри, що й у списку маршрутів, без пагінації. Опційно обмежує видимою областю (minLng, minLat, maxLng, maxLat). Повертає GeoJSON FeatureCollection зі спрощеними лініями.',
+  })
+  @ApiResponse({ status: 200, description: 'Лінії маршрутів успішно отримані' })
+  @ApiResponse({
+    status: 400,
+    description: 'Некоректні параметри фільтрів або області мапи',
+  })
+  async getRoutesMap(
+    @Query() routesMapQuery: RoutesMapQueryDto,
+  ): Promise<RoutesMapResponse> {
+    return this.routesService.getRoutesMap(routesMapQuery);
   }
 
   @Get('my')
