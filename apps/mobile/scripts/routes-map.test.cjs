@@ -40,13 +40,28 @@ require.cache[apiPath] = {
 const {
   useRoutesMapStore: store,
 } = require('../src/features/routes-map/store/routes-map.store.ts')
-const { toMapBbox, formatRoutesCount } = require('../src/features/routes-map/utils/index.ts')
+const {
+  bboxContains,
+  countRoutesInBbox,
+  expandBbox,
+  formatRoutesCount,
+  toFiltersKey,
+  toMapBbox,
+} = require('../src/features/routes-map/utils/index.ts')
 
+const line = (id, lng = 24, lat = 48) => ({
+  type: 'Feature',
+  id,
+  geometry: { type: 'LineString', coordinates: [[lng, lat], [lng + 0.01, lat + 0.01]] },
+  properties: { id },
+})
 const collection = (...ids) => ({
   type: 'FeatureCollection',
-  features: ids.map((id) => ({ type: 'Feature', id, geometry: null, properties: { id } })),
+  features: ids.map((id) => line(id)),
   isTruncated: false,
 })
+const ids = () => store.getState().routes.features.map((f) => f.id)
+const bbox = (minLng, minLat, maxLng, maxLat) => ({ minLng, minLat, maxLng, maxLat })
 
 test('toMapBbox converts MapLibre [northEast, southWest] bounds', () => {
   assert.deepEqual(
@@ -110,17 +125,22 @@ test('routes map store keeps only the latest response', async () => {
 })
 
 test('routes map store keeps the previous lines on error and reset clears all', async () => {
+  store.getState().reset()
+  const loaded = store.getState().loadRoutes({}, bbox(24, 48, 25, 49))
+  requests.shift().resolve(collection('fresh'))
+  await loaded
   store.getState().selectRoute({ id: 'fresh' })
-  const failing = store.getState().loadRoutes({}, undefined)
+
+  const failing = store.getState().loadRoutes({}, bbox(30, 48, 31, 49))
   requests.shift().reject(new Error('boom'))
   await failing
 
   assert.equal(store.getState().error, 'boom')
-  assert.deepEqual(store.getState().routes.features.map((f) => f.id), ['fresh'])
+  assert.deepEqual(ids(), ['fresh'])
   assert.equal(store.getState().selectedRoute.id, 'fresh')
 
   // A response that arrives after the screen closed must not come back
-  const late = store.getState().loadRoutes({}, undefined)
+  const late = store.getState().loadRoutes({}, bbox(40, 48, 41, 49))
   store.getState().reset()
   requests.shift().resolve(collection('late'))
   await late
@@ -128,4 +148,119 @@ test('routes map store keeps the previous lines on error and reset clears all', 
   assert.deepEqual(store.getState().routes.features, [])
   assert.equal(store.getState().selectedRoute, null)
   assert.equal(store.getState().error, null)
+})
+
+test('bbox helpers', () => {
+  assert.deepEqual(expandBbox(bbox(24, 48, 25, 49), 0.5), bbox(23.5, 47.5, 25.5, 49.5))
+  assert.deepEqual(expandBbox(bbox(-179, -89, 179, 89), 0.5), bbox(-180, -90, 180, 90))
+  assert.equal(bboxContains(bbox(23, 47, 26, 50), bbox(24, 48, 25, 49)), true)
+  assert.equal(bboxContains(bbox(24, 48, 25, 49), bbox(23.9, 48, 25, 49)), false)
+
+  const features = [line('in', 24.5, 48.5), line('edge', 24.995, 48.5), line('out', 30, 50)]
+  assert.equal(countRoutesInBbox(features, bbox(24, 48, 25, 49)), 2)
+  assert.equal(countRoutesInBbox(features, undefined), 3)
+
+  assert.equal(
+    toFiltersKey({ difficulty: ['EASY'], searchText: undefined, minRating: 4 }),
+    toFiltersKey({ minRating: 4, difficulty: ['EASY'] }),
+  )
+  assert.notEqual(toFiltersKey({ minRating: 4 }), toFiltersKey({ minRating: 3 }))
+})
+
+test('routes map store accumulates routes and skips already loaded areas', async () => {
+  store.getState().reset()
+  const view = bbox(24, 48, 25, 49)
+
+  const first = store.getState().loadRoutes({}, view)
+  // Asked with a margin around the visible area
+  assert.deepEqual(requests[0].bbox, bbox(23.5, 47.5, 25.5, 49.5))
+  requests.shift().resolve(collection('a', 'b'))
+  await first
+
+  // A small pan stays inside the loaded margin: no request, lines stay
+  await store.getState().loadRoutes({}, bbox(24.3, 48.2, 25.3, 49.2))
+  assert.equal(requests.length, 0)
+  assert.deepEqual(ids(), ['a', 'b'])
+
+  // A far pan loads more and keeps what was already there
+  const far = store.getState().loadRoutes({}, bbox(30, 48, 31, 49))
+  assert.equal(requests.length, 1)
+  requests.shift().resolve(collection('b', 'c'))
+  await far
+  assert.deepEqual(ids(), ['a', 'b', 'c'])
+
+  // Panning back to the first area is served from memory
+  await store.getState().loadRoutes({}, view)
+  assert.equal(requests.length, 0)
+})
+
+test('routes map store replaces lines only when new filters answer', async () => {
+  store.getState().reset()
+  const view = bbox(24, 48, 25, 49)
+  const first = store.getState().loadRoutes({}, view)
+  requests.shift().resolve(collection('a', 'b'))
+  await first
+
+  const filtered = store.getState().loadRoutes({ difficulty: ['HARD'] }, view)
+  assert.equal(requests.length, 1, 'new filters always ask the server')
+  assert.deepEqual(ids(), ['a', 'b'], 'old lines stay until the answer')
+  requests.shift().resolve(collection('h'))
+  await filtered
+  assert.deepEqual(ids(), ['h'])
+})
+
+test('routes map store does not remember truncated areas', async () => {
+  store.getState().reset()
+  const view = bbox(24, 48, 25, 49)
+  const first = store.getState().loadRoutes({}, view)
+  requests.shift().resolve({ ...collection('a'), isTruncated: true })
+  await first
+  assert.equal(store.getState().isTruncated, true)
+
+  const again = store.getState().loadRoutes({}, view)
+  assert.equal(requests.length, 1, 'a cut answer may miss routes, so ask again')
+  requests.shift().resolve(collection('a', 'b'))
+  await again
+  assert.equal(store.getState().isTruncated, false)
+  assert.deepEqual(ids(), ['a', 'b'])
+})
+
+test('a skipped load cancels an older request still in flight', async () => {
+  store.getState().reset()
+  const view = bbox(24, 48, 25, 49)
+  const first = store.getState().loadRoutes({}, view)
+  requests.shift().resolve(collection('a'))
+  await first
+
+  const far = store.getState().loadRoutes({}, bbox(30, 48, 31, 49))
+  // The user pans back before the far area answers
+  await store.getState().loadRoutes({}, view)
+  requests.shift().resolve(collection('far'))
+  await far
+
+  assert.deepEqual(ids(), ['a'])
+  assert.equal(store.getState().isLoading, false)
+})
+
+test('past the cache limit the oldest routes go and their areas are loaded again', async () => {
+  store.getState().reset()
+  const view = bbox(24, 48, 25, 49)
+  const many = Array.from({ length: 1000 }, (_, i) => `r${i}`)
+
+  const first = store.getState().loadRoutes({}, view)
+  requests.shift().resolve(collection(...many))
+  await first
+
+  const far = store.getState().loadRoutes({}, bbox(30, 48, 31, 49))
+  requests.shift().resolve(collection('new'))
+  await far
+
+  assert.equal(ids().length, 1000)
+  assert.equal(ids()[0], 'r1')
+  assert.equal(ids().at(-1), 'new')
+
+  const back = store.getState().loadRoutes({}, view)
+  assert.equal(requests.length, 1, 'r0 was dropped, so the first area is asked again')
+  requests.shift().resolve(collection('r0'))
+  await back
 })

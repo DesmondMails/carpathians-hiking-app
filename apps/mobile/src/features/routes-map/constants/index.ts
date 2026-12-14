@@ -16,3 +16,13 @@ export const OPEN_TOPO_TILE_URLS = [
 
 export const OPEN_TOPO_ATTRIBUTION =
   '© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)'
+
+// Each request asks for the visible area grown by this share of its size on
+// every side (0.5 -> twice as wide and tall), so short pans need no request
+export const MAP_BBOX_PADDING_RATIO = 0.5
+
+// Routes kept on the map across pans; the oldest are dropped past this
+export const MAP_ROUTES_CACHE_LIMIT = 1000
+
+// Areas remembered as fully loaded for the current filters
+export const MAP_LOADED_AREAS_LIMIT = 20

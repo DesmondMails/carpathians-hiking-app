@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Pressable, StyleSheet, View } from 'react-native'
 
@@ -29,7 +29,10 @@ import {
 } from '@/src/features/routes-map/constants'
 import { useRoutesMapStore } from '@/src/features/routes-map/store/routes-map.store'
 import type { MapBbox } from '@/src/features/routes-map/types'
-import { formatRoutesCount } from '@/src/features/routes-map/utils'
+import {
+  countRoutesInBbox,
+  formatRoutesCount,
+} from '@/src/features/routes-map/utils'
 import { AppText } from '@/src/shared/components/AppText'
 import { useUserLocation } from '@/src/shared/hooks'
 import { colors } from '@/src/theme/colors'
@@ -41,6 +44,7 @@ export default function RoutesMapScreen() {
   const { appliedFilters, appliedSearchPayload, applyFilters } = useExplore()
 
   const routes = useRoutesMapStore((state) => state.routes)
+  const isTruncated = useRoutesMapStore((state) => state.isTruncated)
   const isLoading = useRoutesMapStore((state) => state.isLoading)
   const error = useRoutesMapStore((state) => state.error)
   const selectedRoute = useRoutesMapStore((state) => state.selectedRoute)
@@ -51,6 +55,8 @@ export default function RoutesMapScreen() {
   const cameraRef = useRef<CameraRef>(null)
   const sheetRef = useRef<BottomSheetModal>(null)
   const visibleBboxRef = useRef<MapBbox | undefined>(undefined)
+  // State copy of the visible area: the label counts only routes in view
+  const [visibleBbox, setVisibleBbox] = useState<MapBbox | undefined>()
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // "Біля мене" search wins, then the device location, then the Carpathians
@@ -68,6 +74,7 @@ export default function RoutesMapScreen() {
   const handleVisibleAreaChange = useCallback(
     (bbox: MapBbox | undefined) => {
       visibleBboxRef.current = bbox
+      setVisibleBbox(bbox)
 
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current)
 
@@ -131,10 +138,16 @@ export default function RoutesMapScreen() {
     void loadRoutes(appliedSearchPayload, visibleBboxRef.current)
   }
 
-  const routesCount = routes.features.length
-  const statusText = isLoading
-    ? 'Завантаження…'
-    : routes.isTruncated
+  // The store keeps routes outside the view too, so count what is on screen
+  const routesCount = useMemo(
+    () => countRoutesInBbox(routes.features, visibleBbox),
+    [routes.features, visibleBbox]
+  )
+  // Cached lines stay visible while panning, so "loading" only shows on an empty view
+  const statusText =
+    isLoading && routesCount === 0
+      ? 'Завантаження…'
+    : isTruncated
       ? 'Наблизь мапу, щоб побачити всі маршрути'
       : routesCount
         ? `${formatRoutesCount(routesCount)} у цій області`
