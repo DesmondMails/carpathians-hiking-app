@@ -128,3 +128,7 @@ export const ROUTE_LIST_SELECT = {
   ratingAverage: true,
   ratingCount: true,
 } satisfies Prisma.RouteSelect;
+
+// Douglas-Peucker tolerance for Route.routeLine, in degrees (SRID 4326).
+// 0.0001 is about 7-11 m in the Carpathians; the backfill migration uses the same value.
+export const ROUTE_LINE_SIMPLIFY_TOLERANCE_DEG = 0.0001;

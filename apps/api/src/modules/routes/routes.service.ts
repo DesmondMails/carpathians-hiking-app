@@ -39,7 +39,10 @@ import {
 } from 'src/prisma/generated/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 
-import { ROUTE_LIST_SELECT } from './constants';
+import {
+  ROUTE_LINE_SIMPLIFY_TOLERANCE_DEG,
+  ROUTE_LIST_SELECT,
+} from './constants';
 import { CompleteRouteImageUploadDto } from './dto/complete-route-image-upload.dto';
 import { CreateRouteImagePresignedDto } from './dto/create-route-image-presigned.dto';
 import { CreateRouteDto } from './dto/create-route.dto';
@@ -348,6 +351,7 @@ export class RoutesService {
     });
 
     await this.setStartPoint(tx, route);
+    await this.setRouteLine(tx, route.id);
 
     return route;
   }
@@ -675,6 +679,48 @@ export class RoutesService {
       UPDATE "Route"
       SET "startPoint" = ST_SetSRID(ST_MakePoint(${start.longitude}, ${start.latitude}), 4326)::geography
       WHERE id = ${route.id}
+    `;
+  }
+
+  /**
+   * Builds the simplified map line from the route's own routeCoordinatesJson.
+   * Must stay in sync with the backfill in the 20261214160000_route_line migration.
+   * Invalid points are skipped; with fewer than 2 valid points routeLine stays NULL.
+   */
+  private async setRouteLine(
+    tx: Prisma.TransactionClient,
+    routeId: string,
+  ): Promise<void> {
+    await tx.$executeRaw`
+      UPDATE "Route" r
+      SET "routeLine" = line.geom
+      FROM (
+        SELECT
+          src.id,
+          ST_SimplifyPreserveTopology(
+            ST_SetSRID(
+              ST_MakeLine(
+                ST_MakePoint((pt.c->>'longitude')::float8, (pt.c->>'latitude')::float8)
+                ORDER BY pt.ord
+              ),
+              4326
+            ),
+            ${ROUTE_LINE_SIMPLIFY_TOLERANCE_DEG}::float8
+          )::geography AS geom
+        FROM "Route" src
+        CROSS JOIN LATERAL jsonb_array_elements(
+          CASE WHEN jsonb_typeof(src."routeCoordinatesJson") = 'array'
+            THEN src."routeCoordinatesJson" ELSE '[]'::jsonb END
+        ) WITH ORDINALITY AS pt(c, ord)
+        WHERE src.id = ${routeId}
+          AND jsonb_typeof(pt.c->'latitude') = 'number'
+          AND jsonb_typeof(pt.c->'longitude') = 'number'
+          AND (pt.c->>'latitude')::float8 BETWEEN -90 AND 90
+          AND (pt.c->>'longitude')::float8 BETWEEN -180 AND 180
+        GROUP BY src.id
+        HAVING count(*) >= 2
+      ) line
+      WHERE r.id = line.id
     `;
   }
 
