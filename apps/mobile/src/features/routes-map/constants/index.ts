@@ -32,3 +32,14 @@ export const MAP_ROUTES_CACHE_LIMIT = 1000
 
 // Areas remembered as fully loaded for the current filters
 export const MAP_LOADED_AREAS_LIMIT = 20
+
+// Relief shading under the vector style. EXPO_PUBLIC_MAP_HILLSHADE=false turns it
+// off without a code change (the plain style URL is used then)
+export const HILLSHADE_ENABLED = process.env.EXPO_PUBLIC_MAP_HILLSHADE !== 'false'
+
+// Terrain Tiles on AWS (Registry of Open Data): free, no key, Terrarium encoding
+export const TERRAIN_TILES_URL =
+  'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+export const TERRAIN_TILES_MAX_ZOOM = 15
+export const TERRAIN_ATTRIBUTION =
+  'Terrain Tiles: Mapzen, AWS (SRTM, EU-DEM © Copernicus, ETOPO1)'

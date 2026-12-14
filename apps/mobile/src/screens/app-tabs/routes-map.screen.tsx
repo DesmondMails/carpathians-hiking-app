@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { Pressable, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 
 import { Feather } from '@expo/vector-icons'
 import { BottomSheetModal } from '@gorhom/bottom-sheet'
@@ -19,6 +19,7 @@ import type { SearchFormValues } from '@/src/features/explore/schemas/search.sch
 import { hasActiveFilters } from '@/src/features/explore/utills/has-active-filters'
 import type { Coordinate } from '@/src/features/map/types'
 import {
+  MapLoadingOverlay,
   MapRouteCard,
   MapToggleButton,
   RoutesMapView,
@@ -28,6 +29,7 @@ import {
   MAP_REGION_DEBOUNCE_MS,
   USER_LOCATION_ZOOM,
 } from '@/src/features/routes-map/constants'
+import { useRoutesMapStyle } from '@/src/features/routes-map/hooks/useRoutesMapStyle'
 import { useRoutesMapStore } from '@/src/features/routes-map/store/routes-map.store'
 import type { MapBbox } from '@/src/features/routes-map/types'
 import {
@@ -58,6 +60,13 @@ export default function RoutesMapScreen() {
   const visibleBboxRef = useRef<MapBbox | undefined>(undefined)
   // State copy of the visible area: the label counts only routes in view
   const [visibleBbox, setVisibleBbox] = useState<MapBbox | undefined>()
+
+  const mapStyle = useRoutesMapStyle()
+  const [mapLoadState, setMapLoadState] = useState<
+    'loading' | 'ready' | 'failed'
+  >('loading')
+  // Bumped by "retry": remounts the map so it loads its style from scratch
+  const [mapAttempt, setMapAttempt] = useState(0)
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // "Біля мене" search wins, then the device location, then the Carpathians
@@ -135,6 +144,14 @@ export default function RoutesMapScreen() {
     })
   }
 
+  const handleMapLoaded = useCallback(() => setMapLoadState('ready'), [])
+  const handleMapLoadFailed = useCallback(() => setMapLoadState('failed'), [])
+
+  const handleMapRetry = () => {
+    setMapLoadState('loading')
+    setMapAttempt((attempt) => attempt + 1)
+  }
+
   const handleRetry = () => {
     void loadRoutes(appliedSearchPayload, visibleBboxRef.current)
   }
@@ -156,15 +173,28 @@ export default function RoutesMapScreen() {
 
   return (
     <View style={styles.root}>
-      <RoutesMapView
-        routes={routes}
+      {mapStyle && (
+        <RoutesMapView
+          key={mapAttempt}
+          mapStyle={mapStyle}
+          routes={routes}
         selectedRouteId={selectedRoute?.id ?? null}
         initialCenter={initialCenter}
         cameraRef={cameraRef}
         onRoutePress={handleRoutePress}
         onMapPress={handleMapPress}
-        onVisibleAreaChange={handleVisibleAreaChange}
-      />
+          onVisibleAreaChange={handleVisibleAreaChange}
+          onMapLoaded={handleMapLoaded}
+          onMapLoadFailed={handleMapLoadFailed}
+        />
+      )}
+
+      {mapLoadState !== 'ready' && (
+        <MapLoadingOverlay
+          hasFailed={mapLoadState === 'failed'}
+          onRetry={handleMapRetry}
+        />
+      )}
 
       <SafeAreaView edges={['top']} style={styles.top} pointerEvents='box-none'>
         <View style={styles.topRow}>
@@ -234,7 +264,15 @@ export default function RoutesMapScreen() {
                 </AppText>
               </Pressable>
             ) : (
-              <View style={styles.statusPill}>
+              <View style={[styles.statusPill, styles.statusRow]}>
+                {/* Lines already on screen stay; this only says more are coming */}
+                {isLoading && routesCount > 0 && (
+                  <ActivityIndicator
+                    size='small'
+                    color={colors.primary}
+                    accessibilityLabel='Завантаження маршрутів'
+                  />
+                )}
                 <AppText style={styles.statusText}>{statusText}</AppText>
               </View>
             )}
@@ -312,6 +350,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textPrimary,
   },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   errorPill: { backgroundColor: colors.warningLight },
   errorText: { color: colors.warning },
 })
