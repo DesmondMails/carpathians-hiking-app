@@ -1,4 +1,4 @@
-import { RouteListItem } from '@hiking/shared'
+import { RouteListItem, SavedRoutesStatistic } from '@hiking/shared'
 import { create } from 'zustand'
 
 import { getErrorMessage } from '@/src/shared/utils/getErrorMessage'
@@ -12,15 +12,19 @@ interface SavedState {
   hasMore: boolean
   offset: number
   savedRoutes: RouteListItem[]
+  routesStatistic: SavedRoutesStatistic | null
   loadError: string | null
   loadSavedRoutes: () => void
   loadMoreRoutes: () => void
+  loadRoutesStatistic: () => void
   removeFromSaved: (routeId: string) => void
 }
 
 export const useSavedStore = create<SavedState>((set, get) => {
   // Bumped on every reload; responses from an older list are dropped
   let listVersion = 0
+  // Separate from listVersion: stats refresh on unsave without reloading the list
+  let statisticVersion = 0
 
   return {
     isLoading: false,
@@ -29,12 +33,16 @@ export const useSavedStore = create<SavedState>((set, get) => {
     loadError: null,
     offset: 0,
     savedRoutes: [],
+    routesStatistic: null,
 
     loadSavedRoutes: async () => {
       const version = ++listVersion
 
       // A pending "load more" belongs to the old list and will be ignored
       set({ isLoading: true, isLoadingMore: false, loadError: null })
+
+      // Runs in parallel and fails on its own: the list never waits for stats
+      get().loadRoutesStatistic()
 
       try {
         const savedRoutes = await savedApi.loadSavedRoutes({
@@ -64,7 +72,20 @@ export const useSavedStore = create<SavedState>((set, get) => {
         }
       }
     },
-    removeFromSaved: async (routeId) => {
+    loadRoutesStatistic: async () => {
+      const version = ++statisticVersion
+
+      try {
+        const routesStatistic = await savedApi.loadSavedRoutesStatistic()
+
+        if (version !== statisticVersion) return
+
+        set({ routesStatistic })
+      } catch {
+        // Secondary data: keep the last known numbers instead of failing the screen
+      }
+    },
+    removeFromSaved: (routeId) => {
       const { savedRoutes, offset } = get()
       const filtredRoutes = savedRoutes.filter((route) => route.id !== routeId)
 
@@ -73,6 +94,9 @@ export const useSavedStore = create<SavedState>((set, get) => {
         savedRoutes: filtredRoutes,
         offset: offset - (savedRoutes.length - filtredRoutes.length),
       })
+
+      // The route may be saved but not loaded yet, so totals come from the server
+      get().loadRoutesStatistic()
     },
     loadMoreRoutes: async () => {
       const { hasMore, isLoading, isLoadingMore, offset } = get()

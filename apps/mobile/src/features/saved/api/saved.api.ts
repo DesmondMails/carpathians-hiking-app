@@ -1,4 +1,8 @@
-import { RouteListItem, SavedRoutesPayload } from '@hiking/shared'
+import {
+  RouteListItem,
+  SavedRoutesPayload,
+  SavedRoutesStatistic,
+} from '@hiking/shared'
 
 import { apiClient } from '@/src/shared/api/client'
 
@@ -9,6 +13,14 @@ export const savedApi = {
     const { data } = await apiClient.get<RouteListItem[]>('/routes/saved', {
       params: savedQuery,
     })
+
+    return data
+  },
+
+  async loadSavedRoutesStatistic(): Promise<SavedRoutesStatistic> {
+    const { data } = await apiClient.get<SavedRoutesStatistic>(
+      '/routes/saved/stats'
+    )
 
     return data
   },

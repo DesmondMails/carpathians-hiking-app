@@ -3,13 +3,31 @@ import { useEffect } from 'react'
 import { useRouter } from 'expo-router'
 
 import { MyRoutesList } from '@/src/features/my-routes/components'
-import { MY_ROUTES_HEADER_STATS_MOCK } from '@/src/features/my-routes/constants'
 import { useMyRoutesStore } from '@/src/features/my-routes/store/my-routes.store'
-import { RouteCollectionLayout } from '@/src/shared/components'
+import {
+  buildRouteCollectionStats,
+  RouteCollectionLayout,
+} from '@/src/shared/components'
+import { formatDistance, formatElevation } from '@/src/shared/formatters'
 
 export default function MyRoutesScreen() {
   const router = useRouter()
   const loadMyRoutes = useMyRoutesStore((s) => s.loadMyRoutes)
+  const routesStatistic = useMyRoutesStore((s) => s.routesStatistic)
+
+  const stats = buildRouteCollectionStats([
+    { value: routesStatistic?.routesCount, label: 'маршрути' },
+    {
+      value: routesStatistic?.routesLengthSumM,
+      label: 'разом',
+      format: formatDistance,
+    },
+    {
+      value: routesStatistic?.routesElevationSumM,
+      label: 'набору висоти',
+      format: formatElevation,
+    },
+  ])
 
   useEffect(() => {
     loadMyRoutes()
@@ -18,7 +36,7 @@ export default function MyRoutesScreen() {
   return (
     <RouteCollectionLayout
       title='Мої маршрути'
-      stats={MY_ROUTES_HEADER_STATS_MOCK}
+      stats={stats}
       onBack={() => router.back()}
       renderList={(listProps) => <MyRoutesList {...listProps} />}
     />

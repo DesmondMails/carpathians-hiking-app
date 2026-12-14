@@ -1,4 +1,4 @@
-import { RouteListItem } from '@hiking/shared'
+import { MyRoutesStatistic, RouteListItem } from '@hiking/shared'
 import { create } from 'zustand'
 
 import { getErrorMessage } from '@/src/shared/utils/getErrorMessage'
@@ -8,24 +8,46 @@ import { MY_ROUTES_LOAD_LIMIT } from '../constants'
 
 interface MyRoutesState {
   myRoutes: RouteListItem[]
+  routesStatistic: MyRoutesStatistic | null
   isLoading: boolean
   hasMore: boolean
   loadError: string | null
   loadMyRoutes: () => void
   loadMoreRoutes: () => void
+  loadRoutesStatistic: () => void
   changeIsSavedStatus: (routeId: string, isSaved: boolean) => void
   removeRouteLocally: (routeId: string) => void
 }
 
+// Responses from an older stats request are dropped
+let statisticVersion = 0
+
 export const useMyRoutesStore = create<MyRoutesState>((set, get) => ({
   myRoutes: [],
+  routesStatistic: null,
   isLoading: false,
   hasMore: true,
   loadError: null,
 
   loadMyRoutes: () => {
     set({ myRoutes: [], isLoading: false, hasMore: true })
+    // Runs in parallel and fails on its own: the list never waits for stats
+    get().loadRoutesStatistic()
     get().loadMoreRoutes()
+  },
+
+  loadRoutesStatistic: async () => {
+    const version = ++statisticVersion
+
+    try {
+      const routesStatistic = await myRoutesApi.loadMyRoutesStatistic()
+
+      if (version !== statisticVersion) return
+
+      set({ routesStatistic })
+    } catch {
+      // Secondary data: keep the last known numbers instead of failing the screen
+    }
   },
 
   loadMoreRoutes: async () => {
@@ -72,5 +94,8 @@ export const useMyRoutesStore = create<MyRoutesState>((set, get) => ({
     set((state) => ({
       myRoutes: state.myRoutes.filter((route) => route.id !== routeId),
     }))
+
+    // The route may not be loaded yet, so totals come from the server
+    get().loadRoutesStatistic()
   },
 }))
