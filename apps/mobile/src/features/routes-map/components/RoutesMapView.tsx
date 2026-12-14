@@ -28,7 +28,7 @@ import {
   USER_LOCATION_ZOOM,
 } from '../constants'
 import type { MapBbox } from '../types'
-import { toMapBbox } from '../utils'
+import { toMapBbox, uniqueRoutesFromPress } from '../utils'
 
 // Colours come from the same map the list badges use, so both stay in sync
 const LINE_COLOR = [
@@ -45,6 +45,10 @@ const LINE_COLOR = [
   colors.primary,
 ]
 
+// Below 1, overlapping lines add up and look denser where routes share a path
+const ROUTE_LINE_OPACITY = 0.75
+const ROUTE_CASING_OPACITY = 0.45
+
 // Lines are thin; a bigger hitbox makes them tappable with a finger
 const LINE_HITBOX = { width: 24, height: 24 }
 
@@ -55,7 +59,8 @@ interface RoutesMapViewProps {
   selectedRouteId: string | null
   initialCenter?: Coordinate
   cameraRef: RefObject<CameraRef | null>
-  onRoutePress: (route: RouteMapFeatureProperties) => void
+  // Every distinct route under the finger; overlapping lines give several
+  onRoutesPress: (routes: RouteMapFeatureProperties[]) => void
   onMapPress: () => void
   onVisibleAreaChange: (bbox: MapBbox | undefined) => void
   onMapLoaded: () => void
@@ -68,7 +73,7 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
   selectedRouteId,
   initialCenter,
   cameraRef,
-  onRoutePress,
+  onRoutesPress,
   onMapPress,
   onVisibleAreaChange,
   onMapLoaded,
@@ -89,13 +94,13 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
 
   const handleSourcePress = useCallback(
     (event: OnPressEvent) => {
-      const properties = event.features[0]?.properties as
-        | RouteMapFeatureProperties
-        | undefined
+      const pressed = uniqueRoutesFromPress(
+        event.features as { properties?: RouteMapFeatureProperties | null }[]
+      )
 
-      if (properties?.id) onRoutePress(properties)
+      if (pressed.length) onRoutesPress(pressed)
     },
-    [onRoutePress]
+    [onRoutesPress]
   )
 
   const emitVisibleArea = useCallback(async () => {
@@ -141,7 +146,8 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
             lineWidth: 6,
             lineCap: 'round',
             lineJoin: 'round',
-            lineOpacity: selectedRouteId ? 0.3 : 1,
+            // Translucent, so a stretch shared by several routes reads darker
+            lineOpacity: selectedRouteId ? 0.2 : ROUTE_CASING_OPACITY,
           }}
         />
         <LineLayer
@@ -152,7 +158,7 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
             lineWidth: 3.5,
             lineCap: 'round',
             lineJoin: 'round',
-            lineOpacity: selectedRouteId ? 0.35 : 1,
+            lineOpacity: selectedRouteId ? 0.3 : ROUTE_LINE_OPACITY,
           }}
         />
         {/* Drawn last, so the selected route sits on top of its neighbours */}

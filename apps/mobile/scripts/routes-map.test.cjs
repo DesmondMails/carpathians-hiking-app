@@ -308,3 +308,23 @@ test('withHillshade adds relief under roads and labels, once', () => {
   })
   assert.deepEqual(plain.layers.map((layer) => layer.id), ['background', HILLSHADE_LAYER_ID, 'waterway_line_label'])
 })
+
+test('uniqueRoutesFromPress keeps each tapped route once, in order', () => {
+  const { uniqueRoutesFromPress } = require('../src/features/routes-map/utils/index.ts')
+
+  // The same route comes back from the line and the casing layer
+  const pressed = [
+    { properties: { id: 'b', title: 'B' } },
+    { properties: { id: 'a', title: 'A' } },
+    { properties: { id: 'b', title: 'B' } },
+    { properties: null },
+    { properties: { title: 'no id' } },
+    { properties: { id: 'a', title: 'A' } },
+  ]
+
+  assert.deepEqual(
+    uniqueRoutesFromPress(pressed).map((route) => route.id),
+    ['b', 'a'],
+  )
+  assert.deepEqual(uniqueRoutesFromPress([]), [])
+})

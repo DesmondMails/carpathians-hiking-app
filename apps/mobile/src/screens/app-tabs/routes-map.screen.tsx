@@ -21,6 +21,7 @@ import type { Coordinate } from '@/src/features/map/types'
 import {
   MapLoadingOverlay,
   MapRouteCard,
+  MapRoutePicker,
   MapToggleButton,
   RoutesMapView,
 } from '@/src/features/routes-map/components'
@@ -113,12 +114,34 @@ export default function RoutesMapScreen() {
     void applyFilters(filters, toSearchPayload(filters, userLocation.location))
   }
 
-  const handleRoutePress = useCallback(
-    (route: RouteMapFeatureProperties) => selectRoute(route),
+  // Several routes under one tap: let the user pick instead of guessing
+  const [routeChoices, setRouteChoices] = useState<
+    RouteMapFeatureProperties[] | null
+  >(null)
+
+  const handleRoutesPress = useCallback(
+    (pressed: RouteMapFeatureProperties[]) => {
+      if (pressed.length === 1) {
+        setRouteChoices(null)
+        selectRoute(pressed[0])
+        return
+      }
+
+      selectRoute(null)
+      setRouteChoices(pressed)
+    },
     [selectRoute]
   )
 
-  const handleMapPress = useCallback(() => selectRoute(null), [selectRoute])
+  const handlePickRoute = (route: RouteMapFeatureProperties) => {
+    setRouteChoices(null)
+    selectRoute(route)
+  }
+
+  const handleMapPress = useCallback(() => {
+    setRouteChoices(null)
+    selectRoute(null)
+  }, [selectRoute])
 
   const handleLocatePress = () => {
     const coords = userLocation.location?.coords
@@ -181,7 +204,7 @@ export default function RoutesMapScreen() {
         selectedRouteId={selectedRoute?.id ?? null}
         initialCenter={initialCenter}
         cameraRef={cameraRef}
-        onRoutePress={handleRoutePress}
+        onRoutesPress={handleRoutesPress}
         onMapPress={handleMapPress}
           onVisibleAreaChange={handleVisibleAreaChange}
           onMapLoaded={handleMapLoaded}
@@ -245,7 +268,13 @@ export default function RoutesMapScreen() {
         style={[styles.bottom, { bottom: insets.bottom + 16 }]}
         pointerEvents='box-none'
       >
-        {selectedRoute ? (
+        {routeChoices ? (
+          <MapRoutePicker
+            routes={routeChoices}
+            onPick={handlePickRoute}
+            onClose={handleMapPress}
+          />
+        ) : selectedRoute ? (
           <MapRouteCard
             route={selectedRoute}
             onOpen={handleOpenRoute}
