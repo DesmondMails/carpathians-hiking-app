@@ -75,6 +75,7 @@ npm-workspaces monorepo for a hiking routes app (Carpathians). User-facing strin
 - `packages/shared` (`@hiking/shared`): API/mobile contract types and constants
 - `docs/`: design notes for the POI (points of interest) enrichment feature (`poi-overpass-flow.md` is the quick architectural reference)
 - `docs/trips/`: the trips («Хочу в гори») feature. `flow.md` holds the agreed product flow; `design-spec.md` is the screen spec written in terms of existing components. When implementing, read only the relevant spec section; open a `screens/*.webp` image only to check the visual. Don't fetch the design canvas.
+- `docs/transport/`: the route access («Як дістатися») feature, same layout as `docs/trips/`. **Before implementing it, run a Q&A session with the developer on the open questions at the end of `flow.md`, one question at a time with a recommendation, and record the answers in the docs; don't start coding until they are answered.**
 
 ## Commands
 
