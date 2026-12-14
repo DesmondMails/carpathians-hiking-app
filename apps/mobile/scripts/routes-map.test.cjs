@@ -264,3 +264,47 @@ test('past the cache limit the oldest routes go and their areas are loaded again
   requests.shift().resolve(collection('r0'))
   await back
 })
+
+test('withHillshade adds relief under roads and labels, once', () => {
+  const {
+    HILLSHADE_LAYER_ID,
+    HILLSHADE_SOURCE_ID,
+    isMapStyleJson,
+    withHillshade,
+  } = require('../src/features/routes-map/utils/map-style.ts')
+
+  const style = {
+    version: 8,
+    glyphs: 'https://example.test/{fontstack}/{range}.pbf',
+    sources: { openmaptiles: { type: 'vector' } },
+    layers: [
+      { id: 'background' },
+      { id: 'landcover_wood' },
+      { id: 'water' },
+      { id: 'tunnel_motorway_casing' },
+      { id: 'road_minor' },
+      { id: 'waterway_line_label' },
+    ],
+  }
+
+  assert.equal(isMapStyleJson(style), true)
+  assert.equal(isMapStyleJson({ layers: [] }), false)
+
+  const result = withHillshade(style)
+  assert.deepEqual(
+    result.layers.map((layer) => layer.id),
+    ['background', 'landcover_wood', 'water', HILLSHADE_LAYER_ID, 'tunnel_motorway_casing', 'road_minor', 'waterway_line_label'],
+  )
+  assert.equal(result.sources[HILLSHADE_SOURCE_ID].type, 'raster-dem')
+  assert.equal(result.sources[HILLSHADE_SOURCE_ID].encoding, 'terrarium')
+  assert.equal(result.glyphs, style.glyphs, 'the rest of the style is kept')
+  assert.equal(style.layers.length, 6, 'the input is not mutated')
+  assert.equal(withHillshade(result), result, 'adding twice changes nothing')
+
+  // A style without road layers: relief goes right under the labels
+  const plain = withHillshade({
+    sources: {},
+    layers: [{ id: 'background' }, { id: 'waterway_line_label' }],
+  })
+  assert.deepEqual(plain.layers.map((layer) => layer.id), ['background', HILLSHADE_LAYER_ID, 'waterway_line_label'])
+})

@@ -24,7 +24,6 @@ import { colors } from '@/src/theme/colors'
 import {
   CARPATHIANS_CENTER,
   CARPATHIANS_ZOOM,
-  MAP_STYLE_URL,
   ROUTE_LINES_BELOW_LAYER_ID,
   USER_LOCATION_ZOOM,
 } from '../constants'
@@ -50,6 +49,8 @@ const LINE_COLOR = [
 const LINE_HITBOX = { width: 24, height: 24 }
 
 interface RoutesMapViewProps {
+  // A style URL or a style JSON object (see useRoutesMapStyle)
+  mapStyle: string | object
   routes: RoutesMapResponse
   selectedRouteId: string | null
   initialCenter?: Coordinate
@@ -57,9 +58,12 @@ interface RoutesMapViewProps {
   onRoutePress: (route: RouteMapFeatureProperties) => void
   onMapPress: () => void
   onVisibleAreaChange: (bbox: MapBbox | undefined) => void
+  onMapLoaded: () => void
+  onMapLoadFailed: () => void
 }
 
 export const RoutesMapView: FC<RoutesMapViewProps> = ({
+  mapStyle,
   routes,
   selectedRouteId,
   initialCenter,
@@ -67,6 +71,8 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
   onRoutePress,
   onMapPress,
   onVisibleAreaChange,
+  onMapLoaded,
+  onMapLoadFailed,
 }) => {
   const mapRef = useRef<MapViewRef>(null)
 
@@ -98,11 +104,16 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
     if (bounds) onVisibleAreaChange(toMapBbox(bounds))
   }, [onVisibleAreaChange])
 
+  const handleMapLoaded = useCallback(() => {
+    onMapLoaded()
+    void emitVisibleArea()
+  }, [onMapLoaded, emitVisibleArea])
+
   return (
     <MapView
       ref={mapRef}
       style={StyleSheet.absoluteFill}
-      mapStyle={MAP_STYLE_URL}
+      mapStyle={mapStyle}
       rotateEnabled={false}
       pitchEnabled={false}
       compassEnabled={false}
@@ -110,7 +121,8 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
       attributionEnabled
       attributionPosition={{ bottom: 8, right: 8 }}
       onPress={onMapPress}
-      onDidFinishLoadingMap={emitVisibleArea}
+      onDidFinishLoadingMap={handleMapLoaded}
+      onDidFailLoadingMap={onMapLoadFailed}
       onRegionDidChange={emitVisibleArea}
     >
       <Camera ref={cameraRef} defaultSettings={defaultCamera} />
