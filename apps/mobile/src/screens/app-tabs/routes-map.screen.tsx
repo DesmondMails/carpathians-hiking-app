@@ -24,6 +24,7 @@ import {
   RoutesMapView,
 } from '@/src/features/routes-map/components'
 import {
+  MAP_BACKGROUND_COLOR,
   MAP_REGION_DEBOUNCE_MS,
   USER_LOCATION_ZOOM,
 } from '@/src/features/routes-map/constants'
@@ -268,7 +269,7 @@ const floating = {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#eef2e6' },
+  root: { flex: 1, backgroundColor: MAP_BACKGROUND_COLOR },
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
   topRow: {
     flexDirection: 'row',
