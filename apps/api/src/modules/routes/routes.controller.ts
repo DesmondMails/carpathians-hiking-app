@@ -1,10 +1,13 @@
 import {
   EditableRoute,
+  MyRatingsStatistic,
+  MyRoutesStatistic,
   PresignedUrlResponse,
   RouteDetails,
   RouteListItem,
   RoutePoisResponse,
   RouteRatingSummary,
+  SavedRoutesStatistic,
 } from '@hiking/shared';
 import {
   Body,
@@ -77,6 +80,19 @@ export class RoutesController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<RouteListItem[]> {
     return this.savedRoutesService.getSavedRoutes(user.id, savedRoutesQuery);
+  }
+
+  @Get('saved/stats')
+  @ApiOperation({ summary: 'Отримати статистику збережених маршрутів' })
+  @ApiResponse({
+    status: 200,
+    description: 'Статистика збережених маршрутів успішно отримана',
+  })
+  @ApiResponse({ status: 401, description: 'Користувач не авторизований' })
+  async getSavedRoutesStat(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<SavedRoutesStatistic> {
+    return this.savedRoutesService.getSavedRoutesStat(user.id);
   }
 
   @Patch(':id')
@@ -163,6 +179,19 @@ export class RoutesController {
     return this.routesService.getMyRoutes(user.id, searchQuery);
   }
 
+  @Get('my/stats')
+  @ApiOperation({ summary: 'Отримати статистику моїх маршрутів' })
+  @ApiResponse({
+    status: 200,
+    description: 'Статистика моїх маршрутів успішно отримана',
+  })
+  @ApiResponse({ status: 401, description: 'Користувач не авторизований' })
+  async getMyRoutesStat(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<MyRoutesStatistic> {
+    return this.routesService.getMyRoutesStat(user.id);
+  }
+
   @Get('my/rated')
   @ApiOperation({ summary: 'Отримати маршрути, які я оцінив' })
   @ApiResponse({
@@ -179,6 +208,19 @@ export class RoutesController {
     searchQuery?: GetMyRoutesDto,
   ): Promise<RouteListItem[]> {
     return this.rateRoutesService.getMyRatedRoutes(user.id, searchQuery);
+  }
+
+  @Get('my/rated/stats')
+  @ApiOperation({ summary: 'Отримати статистику моїх оцінок' })
+  @ApiResponse({
+    status: 200,
+    description: 'Статистика моїх оцінок успішно отримана',
+  })
+  @ApiResponse({ status: 401, description: 'Користувач не авторизований' })
+  async getMyRatingsStat(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<MyRatingsStatistic> {
+    return this.rateRoutesService.getMyRatingsStat(user.id);
   }
 
   @Get(':id/pois')

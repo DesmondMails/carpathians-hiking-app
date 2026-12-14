@@ -1,6 +1,7 @@
 import {
   DEFAULT_LIMIT,
   DEFAULT_OFFSET,
+  type MyRatingsStatistic,
   type RouteListItem,
   type RouteRatingSummary,
 } from '@hiking/shared';
@@ -59,6 +60,23 @@ export class RateRoutesService {
         isSaved: savedRoutes.length > 0,
       })),
     );
+  }
+
+  // Same filter as getMyRatedRoutes, so the header matches the list
+  async getMyRatingsStat(userId: string): Promise<MyRatingsStatistic> {
+    const { _avg, _count } = await this.prisma.routeRating.aggregate({
+      where: {
+        userId,
+        route: { status: 'PUBLISHED' },
+      },
+      _avg: { rating: true },
+      _count: true,
+    });
+
+    return {
+      ratingsCount: _count,
+      myRatingAverage: _avg.rating,
+    };
   }
 
   async rateRoute(

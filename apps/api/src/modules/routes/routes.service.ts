@@ -10,6 +10,7 @@ import {
   RouteListItem,
   DEFAULT_LIMIT,
   DEFAULT_OFFSET,
+  MyRoutesStatistic,
 } from '@hiking/shared';
 import {
   BadRequestException,
@@ -413,6 +414,27 @@ export class RoutesService {
     }));
 
     return this.toRouteListItems(routesWithSaved);
+  }
+
+  // Same filter as getMyRoutes, so the header counts exactly what the list pages through
+  async getMyRoutesStat(userId: string): Promise<MyRoutesStatistic> {
+    const { _sum, _count } = await this.prisma.route.aggregate({
+      where: {
+        status: 'PUBLISHED',
+        createdByUserId: userId,
+      },
+      _sum: {
+        distanceM: true,
+        elevationGainM: true,
+      },
+      _count: true,
+    });
+
+    return {
+      routesCount: _count,
+      routesLengthSumM: _sum.distanceM,
+      routesElevationSumM: _sum.elevationGainM,
+    };
   }
 
   private findRouteById(routeId: string): Promise<Route> {

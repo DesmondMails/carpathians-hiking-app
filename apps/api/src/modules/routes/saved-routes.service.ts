@@ -1,4 +1,9 @@
-import { DEFAULT_LIMIT, DEFAULT_OFFSET, RouteListItem } from '@hiking/shared';
+import {
+  DEFAULT_LIMIT,
+  DEFAULT_OFFSET,
+  RouteListItem,
+  SavedRoutesStatistic,
+} from '@hiking/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 import { Prisma, SavedRoute } from 'src/prisma/generated/client';
@@ -40,6 +45,34 @@ export class SavedRoutesService {
     return this.routesService.toRouteListItems(
       savedRoutes.map(({ route }) => ({ ...route, isSaved: true })),
     );
+  }
+
+  async getSavedRoutesStat(userId: string): Promise<SavedRoutesStatistic> {
+    const savedStats = await this.prisma.route.aggregate({
+      where: {
+        savedRoutes: {
+          some: {
+            userId,
+          },
+        },
+        status: 'PUBLISHED',
+      },
+      _sum: {
+        distanceM: true,
+        elevationGainM: true,
+      },
+      _count: true,
+    });
+
+    const { _sum, _count } = savedStats;
+
+    const savedStatistic: SavedRoutesStatistic = {
+      routesLengthSumM: _sum.distanceM,
+      routesElevationSumM: _sum.elevationGainM,
+      routesCount: _count,
+    };
+
+    return savedStatistic;
   }
 
   async saveRoute(routeId: string, userId: string): Promise<SavedRoute> {

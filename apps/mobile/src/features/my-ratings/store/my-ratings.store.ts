@@ -1,4 +1,4 @@
-import { RouteListItem } from '@hiking/shared'
+import { MyRatingsStatistic, RouteListItem } from '@hiking/shared'
 import { create } from 'zustand'
 
 import { getErrorMessage } from '@/src/shared/utils/getErrorMessage'
@@ -8,24 +8,46 @@ import { MY_RATINGS_LOAD_LIMIT } from '../constants'
 
 interface MyRatingsState {
   ratedRoutes: RouteListItem[]
+  ratingsStatistic: MyRatingsStatistic | null
   isLoading: boolean
   hasMore: boolean
   loadError: string | null
   loadRatedRoutes: () => void
   loadMoreRatedRoutes: () => void
+  loadRatingsStatistic: () => void
   changeIsSavedStatus: (routeId: string, isSaved: boolean) => void
   removeRouteLocally: (routeId: string) => void
 }
 
+// Responses from an older stats request are dropped
+let statisticVersion = 0
+
 export const useMyRatingsStore = create<MyRatingsState>((set, get) => ({
   ratedRoutes: [],
+  ratingsStatistic: null,
   isLoading: false,
   hasMore: true,
   loadError: null,
 
   loadRatedRoutes: () => {
     set({ ratedRoutes: [], isLoading: false, hasMore: true })
+    // Runs in parallel and fails on its own: the list never waits for stats
+    get().loadRatingsStatistic()
     get().loadMoreRatedRoutes()
+  },
+
+  loadRatingsStatistic: async () => {
+    const version = ++statisticVersion
+
+    try {
+      const ratingsStatistic = await myRatingsApi.loadMyRatingsStatistic()
+
+      if (version !== statisticVersion) return
+
+      set({ ratingsStatistic })
+    } catch {
+      // Secondary data: keep the last known numbers instead of failing the screen
+    }
   },
 
   loadMoreRatedRoutes: async () => {

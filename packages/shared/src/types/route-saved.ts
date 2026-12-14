@@ -8,3 +8,9 @@ export interface SavedRoutesPayload {
   limit?: number
   offset?: number
 }
+
+export interface SavedRoutesStatistic {
+  routesCount: number
+  routesLengthSumM: number | null
+  routesElevationSumM: number | null
+}

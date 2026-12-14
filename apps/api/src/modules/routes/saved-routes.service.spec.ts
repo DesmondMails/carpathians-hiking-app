@@ -4,6 +4,7 @@ import type { RouteListRow } from 'src/common/types';
 import { Prisma, SavedRoute } from 'src/prisma/generated/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 
+import { RateRoutesService } from './rate-routes.service';
 import { RoutesService } from './routes.service';
 import { SavedRoutesService } from './saved-routes.service';
 import { PoiEnrichmentService } from '../poi-enrichment/poi-enrichment.service';
@@ -50,6 +51,7 @@ describe('Saved routes and personalized route lists', () => {
     route: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      aggregate: jest.fn(),
     },
     savedRoute: {
       findMany: jest.fn(),
@@ -57,9 +59,13 @@ describe('Saved routes and personalized route lists', () => {
       upsert: jest.fn(),
       deleteMany: jest.fn(),
     },
+    routeRating: {
+      aggregate: jest.fn(),
+    },
   };
   let routesService: RoutesService;
   let savedRoutesService: SavedRoutesService;
+  let rateRoutesService: RateRoutesService;
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -70,6 +76,7 @@ describe('Saved routes and personalized route lists', () => {
       {} as PoiEnrichmentService,
     );
     savedRoutesService = new SavedRoutesService(client, routesService);
+    rateRoutesService = new RateRoutesService(client, routesService);
     prisma.route.findFirst.mockResolvedValue({ id: route.id });
   });
 
@@ -155,6 +162,89 @@ describe('Saved routes and personalized route lists', () => {
         orderBy: [{ savedAt: 'desc' }, { routeId: 'desc' }],
       }),
     );
+  });
+
+  it('sums saved stats over the user published routes only', async () => {
+    prisma.route.aggregate.mockResolvedValue({
+      _count: 2,
+      _sum: { distanceM: 20500, elevationGainM: 1400 },
+    });
+
+    await expect(
+      savedRoutesService.getSavedRoutesStat(saved.userId),
+    ).resolves.toEqual({
+      routesCount: 2,
+      routesLengthSumM: 20500,
+      routesElevationSumM: 1400,
+    });
+    expect(prisma.route.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          savedRoutes: { some: { userId: saved.userId } },
+          status: 'PUBLISHED',
+        },
+      }),
+    );
+  });
+
+  it('returns zero count and null sums when nothing is saved', async () => {
+    prisma.route.aggregate.mockResolvedValue({
+      _count: 0,
+      _sum: { distanceM: null, elevationGainM: null },
+    });
+
+    await expect(
+      savedRoutesService.getSavedRoutesStat(saved.userId),
+    ).resolves.toEqual({
+      routesCount: 0,
+      routesLengthSumM: null,
+      routesElevationSumM: null,
+    });
+  });
+
+  it('sums my routes stats over my published routes only', async () => {
+    prisma.route.aggregate.mockResolvedValue({
+      _count: 3,
+      _sum: { distanceM: 31000, elevationGainM: 2100 },
+    });
+
+    await expect(routesService.getMyRoutesStat(saved.userId)).resolves.toEqual({
+      routesCount: 3,
+      routesLengthSumM: 31000,
+      routesElevationSumM: 2100,
+    });
+    expect(prisma.route.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: 'PUBLISHED', createdByUserId: saved.userId },
+      }),
+    );
+  });
+
+  it('averages only the ratings I gave to published routes', async () => {
+    prisma.routeRating.aggregate.mockResolvedValue({
+      _count: 2,
+      _avg: { rating: 4.5 },
+    });
+
+    await expect(
+      rateRoutesService.getMyRatingsStat(saved.userId),
+    ).resolves.toEqual({ ratingsCount: 2, myRatingAverage: 4.5 });
+    expect(prisma.routeRating.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: saved.userId, route: { status: 'PUBLISHED' } },
+      }),
+    );
+  });
+
+  it('returns a null average when I have not rated anything', async () => {
+    prisma.routeRating.aggregate.mockResolvedValue({
+      _count: 0,
+      _avg: { rating: null },
+    });
+
+    await expect(
+      rateRoutesService.getMyRatingsStat(saved.userId),
+    ).resolves.toEqual({ ratingsCount: 0, myRatingAverage: null });
   });
 
   it('rejects missing or unavailable routes before creating a save', async () => {
