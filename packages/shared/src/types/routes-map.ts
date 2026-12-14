@@ -10,8 +10,13 @@ export interface RouteMapLineString {
 export interface RouteMapFeatureProperties {
   id: string
   title: string
+  region: string | null
   difficulty: RouteDifficulty | null
   distanceM: number | null
+  elevationGainM: number | null
+  durationH: number | null
+  rating: number | null
+  reviewCount: number
 }
 
 export interface RouteMapFeature {

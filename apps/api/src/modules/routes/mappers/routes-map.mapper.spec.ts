@@ -3,8 +3,13 @@ import { toRoutesMapResponse } from './routes-map.mapper';
 const row = (id: string) => ({
   id,
   title: `Route ${id}`,
+  region: 'Чорногора',
   difficulty: 'EASY' as const,
   distanceM: 1000,
+  elevationGainM: 300,
+  durationH: 2.5,
+  ratingAverage: 4.5,
+  ratingCount: 3,
 });
 
 describe('toRoutesMapResponse', () => {
@@ -38,8 +43,13 @@ describe('toRoutesMapResponse', () => {
       properties: {
         id: 'b',
         title: 'Route b',
+        region: 'Чорногора',
         difficulty: 'EASY',
         distanceM: 1000,
+        elevationGainM: 300,
+        durationH: 2.5,
+        rating: 4.5,
+        reviewCount: 3,
       },
     });
   });
