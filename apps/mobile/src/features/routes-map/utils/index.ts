@@ -110,3 +110,25 @@ export const toFiltersKey = (filters: object): string =>
       .filter(([, value]) => value !== undefined)
       .sort(([a], [b]) => a.localeCompare(b))
   )
+
+/**
+ * A tap returns every line under the finger from every layer of the source,
+ * so one route can come back several times (line and casing). Keeps each
+ * route once, in the order MapLibre returned them.
+ */
+export const uniqueRoutesFromPress = <T extends { id?: unknown }>(
+  features: { properties?: T | null }[]
+): T[] => {
+  const seen = new Set<unknown>()
+  const routes: T[] = []
+
+  for (const feature of features) {
+    const properties = feature.properties
+    if (!properties?.id || seen.has(properties.id)) continue
+
+    seen.add(properties.id)
+    routes.push(properties)
+  }
+
+  return routes
+}
