@@ -132,3 +132,7 @@ export const ROUTE_LIST_SELECT = {
 // Douglas-Peucker tolerance for Route.routeLine, in degrees (SRID 4326).
 // 0.0001 is about 7-11 m in the Carpathians; the backfill migration uses the same value.
 export const ROUTE_LINE_SIMPLIFY_TOLERANCE_DEG = 0.0001;
+
+// Max routes in one GET /routes/map response. Lines are simplified, so this stays
+// well under a megabyte; past it the client asks the user to zoom in.
+export const MAP_ROUTES_LIMIT = 300;

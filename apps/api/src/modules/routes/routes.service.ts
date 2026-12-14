@@ -11,6 +11,7 @@ import {
   DEFAULT_LIMIT,
   DEFAULT_OFFSET,
   MyRoutesStatistic,
+  RoutesMapResponse,
 } from '@hiking/shared';
 import {
   BadRequestException,
@@ -40,6 +41,7 @@ import {
 import { PrismaService } from 'src/prisma/prisma.service';
 
 import {
+  MAP_ROUTES_LIMIT,
   ROUTE_LINE_SIMPLIFY_TOLERANCE_DEG,
   ROUTE_LIST_SELECT,
 } from './constants';
@@ -47,11 +49,19 @@ import { CompleteRouteImageUploadDto } from './dto/complete-route-image-upload.d
 import { CreateRouteImagePresignedDto } from './dto/create-route-image-presigned.dto';
 import { CreateRouteDto } from './dto/create-route.dto';
 import { GetMyRoutesDto } from './dto/get-my-routes.dto';
+import { RoutesMapQueryDto } from './dto/routes-map-query.dto';
 import { SearchRouteQueryDto } from './dto/search-route-query.dto';
 import { UpdateRouteDto } from './dto/update-route.dto';
 import { toRoutePoisResponse } from './mappers/route-view.mapper';
+import { toRoutesMapResponse } from './mappers/routes-map.mapper';
 import { calculateDerivedRouteValues } from './utils/calculate-derived-route-values';
 import { buildRouteTextSearchWhere } from './utils/route-text-search';
+import {
+  intersectIds,
+  RouteFilterQuery,
+  RoutesMapBbox,
+  toRoutesMapBbox,
+} from './utils/routes-map-query';
 import { PoiEnrichmentService } from '../poi-enrichment/poi-enrichment.service';
 import { FinalizeRouteDraftDto } from '../routes-draft/dto/finalize-route-draft.dto';
 import { StorageService } from '../storage/storage.service';
@@ -189,6 +199,32 @@ export class RoutesService {
     const routes = await this.selectFilteredRoutes(userId, searchQuery);
 
     return this.toRouteListItems(routes);
+  }
+
+  async getRoutesMap(query: RoutesMapQueryDto): Promise<RoutesMapResponse> {
+    this.checkDistanceOrThrowErr(query);
+    const bbox = toRoutesMapBbox(query);
+
+    const [nearbyIds, bboxIds] = await Promise.all([
+      this.findNearbyIdsForQuery(query),
+      bbox ? this.searchRouteIdsInBbox(bbox) : undefined,
+    ]);
+
+    const restrictToIds = intersectIds(nearbyIds, bboxIds);
+
+    // One extra row tells us whether the result was cut at the limit
+    const rows = await this.prisma.route.findMany({
+      where: this.buildFilteredRoutesWhere(query, restrictToIds),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: MAP_ROUTES_LIMIT + 1,
+      select: { id: true, title: true, difficulty: true, distanceM: true },
+    });
+
+    const isTruncated = rows.length > MAP_ROUTES_LIMIT;
+    const routes = rows.slice(0, MAP_ROUTES_LIMIT);
+    const lines = await this.selectRouteLines(routes.map((r) => r.id));
+
+    return toRoutesMapResponse(routes, lines, isTruncated);
   }
 
   async toRouteListItems(
@@ -592,7 +628,7 @@ export class RoutesService {
     );
   }
 
-  private checkDistanceOrThrowErr(searchQuery?: SearchRouteQueryDto): void {
+  private checkDistanceOrThrowErr(searchQuery?: RouteFilterQuery): void {
     const from = searchQuery?.distanceFromM;
     const to = searchQuery?.distanceToM;
 
@@ -609,46 +645,13 @@ export class RoutesService {
     userId: string,
     searchQuery?: SearchRouteQueryDto,
   ): Promise<RouteListRowWithSaveState[]> {
-    const { radiusM, longitude, latitude } = searchQuery ?? {};
-
     const { limit = DEFAULT_LIMIT, offset = DEFAULT_OFFSET } =
       searchQuery ?? {};
 
-    const isNearMeSearch =
-      radiusM != null && longitude != null && latitude != null;
-
-    const nearbyIds = isNearMeSearch
-      ? await this.searchNearbyRoutes(longitude, latitude, radiusM)
-      : undefined;
+    const nearbyIds = await this.findNearbyIdsForQuery(searchQuery);
 
     const routes = await this.prisma.route.findMany({
-      where: {
-        id: nearbyIds ? { in: nearbyIds } : undefined,
-        status: 'PUBLISHED',
-        difficulty: searchQuery?.difficulty?.length
-          ? {
-              in: searchQuery?.difficulty,
-            }
-          : undefined,
-        distanceM: {
-          gte:
-            searchQuery?.distanceFromM !== undefined
-              ? searchQuery?.distanceFromM
-              : undefined,
-          lte: searchQuery?.distanceToM ? searchQuery?.distanceToM : undefined,
-        },
-        elevationGainM: {
-          lte: searchQuery?.maxElevationGainM,
-        },
-        durationH: {
-          lte: searchQuery?.maxDurationH,
-        },
-        ratingAverage:
-          searchQuery?.minRating == null
-            ? undefined
-            : { gte: searchQuery.minRating },
-        OR: buildRouteTextSearchWhere(searchQuery?.searchText),
-      },
+      where: this.buildFilteredRoutesWhere(searchQuery, nearbyIds),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
       skip: offset,
@@ -665,6 +668,51 @@ export class RoutesService {
       ...route,
       isSaved: savedRoutes.length > 0,
     }));
+  }
+
+  private async findNearbyIdsForQuery(
+    filters?: RouteFilterQuery,
+  ): Promise<string[] | undefined> {
+    const { radiusM, longitude, latitude } = filters ?? {};
+
+    const isNearMeSearch =
+      radiusM != null && longitude != null && latitude != null;
+
+    return isNearMeSearch
+      ? this.searchNearbyRoutes(longitude, latitude, radiusM)
+      : undefined;
+  }
+
+  // Shared by the routes list and the routes map, so both apply the same filters.
+  private buildFilteredRoutesWhere(
+    filters: RouteFilterQuery | undefined,
+    restrictToIds: string[] | undefined,
+  ): Prisma.RouteWhereInput {
+    return {
+      id: restrictToIds ? { in: restrictToIds } : undefined,
+      status: 'PUBLISHED',
+      difficulty: filters?.difficulty?.length
+        ? {
+            in: filters?.difficulty,
+          }
+        : undefined,
+      distanceM: {
+        gte:
+          filters?.distanceFromM !== undefined
+            ? filters?.distanceFromM
+            : undefined,
+        lte: filters?.distanceToM ? filters?.distanceToM : undefined,
+      },
+      elevationGainM: {
+        lte: filters?.maxElevationGainM,
+      },
+      durationH: {
+        lte: filters?.maxDurationH,
+      },
+      ratingAverage:
+        filters?.minRating == null ? undefined : { gte: filters.minRating },
+      OR: buildRouteTextSearchWhere(filters?.searchText),
+    };
   }
 
   private async setStartPoint(
@@ -722,6 +770,42 @@ export class RoutesService {
       ) line
       WHERE r.id = line.id
     `;
+  }
+
+  private async searchRouteIdsInBbox(bbox: RoutesMapBbox): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id
+      FROM "Route"
+      WHERE "status" = 'PUBLISHED'
+        AND "routeLine" IS NOT NULL
+        AND ST_Intersects(
+          "routeLine",
+          ST_MakeEnvelope(${bbox.minLng}, ${bbox.minLat}, ${bbox.maxLng}, ${bbox.maxLat}, 4326)::geography
+        )
+    `;
+
+    return rows.map((row) => row.id);
+  }
+
+  private async selectRouteLines(
+    routeIds: string[],
+  ): Promise<Map<string, string>> {
+    if (!routeIds.length) return new Map();
+
+    // 5 decimal places is about 1 m: enough for drawing, and a smaller payload
+    const rows = await this.prisma.$queryRaw<
+      { id: string; geometry: string | null }[]
+    >`
+      SELECT id, ST_AsGeoJSON("routeLine", 5)::text AS geometry
+      FROM "Route"
+      WHERE id = ANY(${routeIds}) AND "routeLine" IS NOT NULL
+    `;
+
+    return new Map(
+      rows.flatMap((row) =>
+        row.geometry ? [[row.id, row.geometry] as const] : [],
+      ),
+    );
   }
 
   async searchNearbyRoutes(
