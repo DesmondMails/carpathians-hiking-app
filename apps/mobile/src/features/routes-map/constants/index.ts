@@ -8,14 +8,20 @@ export const USER_LOCATION_ZOOM = 10.5
 // Waits until the camera settles before asking the API for the new area
 export const MAP_REGION_DEBOUNCE_MS = 350
 
-export const OPEN_TOPO_TILE_URLS = [
-  'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
-  'https://b.tile.opentopomap.org/{z}/{x}/{y}.png',
-  'https://c.tile.opentopomap.org/{z}/{x}/{y}.png',
-]
+// OpenFreeMap: free vector tiles, no key. EXPO_PUBLIC_MAP_STYLE_URL can point
+// the map at another style (e.g. a self-hosted copy) without a code change.
+export const DEFAULT_MAP_STYLE_URL =
+  'https://tiles.openfreemap.org/styles/liberty'
+export const MAP_STYLE_URL =
+  process.env.EXPO_PUBLIC_MAP_STYLE_URL || DEFAULT_MAP_STYLE_URL
 
-export const OPEN_TOPO_ATTRIBUTION =
-  '© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)'
+// Route lines go under this Liberty layer, the first of its text labels, so
+// place and peak names stay readable over the lines. A style without this
+// layer id needs its own value here.
+export const ROUTE_LINES_BELOW_LAYER_ID = 'waterway_line_label'
+
+// Liberty's background colour: shown while tiles load, so no white flashes
+export const MAP_BACKGROUND_COLOR = '#f8f4f0'
 
 // Each request asks for the visible area grown by this share of its size on
 // every side (0.5 -> twice as wide and tall), so short pans need no request

@@ -13,8 +13,6 @@ import {
   MapView,
   type MapViewRef,
   type OnPressEvent,
-  RasterLayer,
-  RasterSource,
   ShapeSource,
   UserLocation,
 } from '@maplibre/maplibre-react-native'
@@ -26,25 +24,12 @@ import { colors } from '@/src/theme/colors'
 import {
   CARPATHIANS_CENTER,
   CARPATHIANS_ZOOM,
-  OPEN_TOPO_ATTRIBUTION,
-  OPEN_TOPO_TILE_URLS,
+  MAP_STYLE_URL,
+  ROUTE_LINES_BELOW_LAYER_ID,
   USER_LOCATION_ZOOM,
 } from '../constants'
 import type { MapBbox } from '../types'
 import { toMapBbox } from '../utils'
-
-// The base map is a raster source, so the style itself only needs a background
-const BASE_STYLE = {
-  version: 8,
-  sources: {},
-  layers: [
-    {
-      id: 'background',
-      type: 'background' as const,
-      paint: { 'background-color': '#eef2e6' },
-    },
-  ],
-}
 
 // Colours come from the same map the list badges use, so both stay in sync
 const LINE_COLOR = [
@@ -117,7 +102,7 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
     <MapView
       ref={mapRef}
       style={StyleSheet.absoluteFill}
-      mapStyle={BASE_STYLE}
+      mapStyle={MAP_STYLE_URL}
       rotateEnabled={false}
       pitchEnabled={false}
       compassEnabled={false}
@@ -130,15 +115,6 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
     >
       <Camera ref={cameraRef} defaultSettings={defaultCamera} />
 
-      <RasterSource
-        id='routes-map-opentopo'
-        tileSize={256}
-        tileUrlTemplates={OPEN_TOPO_TILE_URLS}
-        attribution={OPEN_TOPO_ATTRIBUTION}
-      >
-        <RasterLayer id='routes-map-opentopo-layer' />
-      </RasterSource>
-
       <ShapeSource
         id='routes-map-lines'
         shape={routes as GeoJSON.FeatureCollection}
@@ -147,6 +123,7 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
       >
         <LineLayer
           id='routes-map-casing'
+          belowLayerID={ROUTE_LINES_BELOW_LAYER_ID}
           style={{
             lineColor: 'rgba(20, 42, 31, 0.55)',
             lineWidth: 6,
@@ -157,6 +134,7 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
         />
         <LineLayer
           id='routes-map-line'
+          belowLayerID={ROUTE_LINES_BELOW_LAYER_ID}
           style={{
             lineColor: LINE_COLOR as never,
             lineWidth: 3.5,
@@ -168,6 +146,7 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
         {/* Drawn last, so the selected route sits on top of its neighbours */}
         <LineLayer
           id='routes-map-selected-casing'
+          belowLayerID={ROUTE_LINES_BELOW_LAYER_ID}
           filter={isSelected as never}
           style={{
             lineColor: colors.background,
@@ -178,6 +157,7 @@ export const RoutesMapView: FC<RoutesMapViewProps> = ({
         />
         <LineLayer
           id='routes-map-selected'
+          belowLayerID={ROUTE_LINES_BELOW_LAYER_ID}
           filter={isSelected as never}
           style={{
             lineColor: LINE_COLOR as never,
