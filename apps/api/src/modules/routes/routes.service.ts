@@ -217,7 +217,17 @@ export class RoutesService {
       where: this.buildFilteredRoutesWhere(query, restrictToIds),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: MAP_ROUTES_LIMIT + 1,
-      select: { id: true, title: true, difficulty: true, distanceM: true },
+      select: {
+        id: true,
+        title: true,
+        region: true,
+        difficulty: true,
+        distanceM: true,
+        elevationGainM: true,
+        durationH: true,
+        ratingAverage: true,
+        ratingCount: true,
+      },
     });
 
     const isTruncated = rows.length > MAP_ROUTES_LIMIT;

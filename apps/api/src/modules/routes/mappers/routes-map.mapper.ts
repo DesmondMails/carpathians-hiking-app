@@ -8,8 +8,13 @@ import type {
 interface RouteMapRow {
   id: string;
   title: string;
+  region: string | null;
   difficulty: RouteDifficulty | null;
   distanceM: number | null;
+  elevationGainM: number | null;
+  durationH: number | null;
+  ratingAverage: number | null;
+  ratingCount: number;
 }
 
 function parseLineString(geoJson: string): RouteMapLineString | undefined {
@@ -47,8 +52,13 @@ export function toRoutesMapResponse(
       properties: {
         id: route.id,
         title: route.title,
+        region: route.region,
         difficulty: route.difficulty,
         distanceM: route.distanceM,
+        elevationGainM: route.elevationGainM,
+        durationH: route.durationH,
+        rating: route.ratingAverage,
+        reviewCount: route.ratingCount,
       },
     });
   }

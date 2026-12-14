@@ -6,7 +6,10 @@ import { BottomSheetModal } from '@gorhom/bottom-sheet'
 import type { RouteListItem } from '@hiking/shared'
 import { FlashList, FlashListRef } from '@shopify/flash-list'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context'
 
 import {
   AllRouteCard,
@@ -22,13 +25,22 @@ import { toSearchPayload } from '@/src/features/explore/mappers/search.payload'
 import type { SearchFormValues } from '@/src/features/explore/schemas/search.schema'
 import { useExploreStore } from '@/src/features/explore/store/explore.store'
 import { hasActiveFilters } from '@/src/features/explore/utills/has-active-filters'
+import { MapToggleButton } from '@/src/features/routes-map/components'
 import { AppSearch, RoutesLoader } from '@/src/shared/components'
-import { useDebounce, useUserLocation } from '@/src/shared/hooks'
+import {
+  useDebounce,
+  useKeyboardVisible,
+  useUserLocation,
+} from '@/src/shared/hooks'
 import { colors } from '@/src/theme/colors'
 
 const NEAR_ME_PRESET_RADIUS_KM = 10
+// CustomTabBar height without the safe area inset, plus a gap above it
+const MAP_BUTTON_OFFSET = 80
 
 export default function ExploreScreen() {
+  const insets = useSafeAreaInsets()
+  const isKeyboardVisible = useKeyboardVisible()
   const userLocation = useUserLocation()
   const {
     routes,
@@ -179,6 +191,23 @@ export default function ExploreScreen() {
         </>
       )}
 
+      {!isKeyboardVisible && (
+        <View
+          style={[
+            styles.mapButton,
+            { bottom: insets.bottom + MAP_BUTTON_OFFSET },
+          ]}
+          pointerEvents='box-none'
+        >
+          <MapToggleButton
+            label='Мапа'
+            iconName='map'
+            accessibilityLabel='Показати маршрути на мапі'
+            onPress={() => router.push('/routes/map')}
+          />
+        </View>
+      )}
+
       <FiltersBottomSheet
         sheetRef={sheetRef}
         userLocation={userLocation}
@@ -191,9 +220,11 @@ export default function ExploreScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.backgroundPrimary },
-  list: { paddingBottom: 100 },
+  // Room for the tab bar and the floating map button
+  list: { paddingBottom: 150 },
   loader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   categoryChips: { marginTop: 12, paddingBottom: 12 },
+  mapButton: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   hScroll: { paddingHorizontal: 16, gap: 12, paddingBottom: 4 },
   vGap: { gap: 12 },
 })
